@@ -5,9 +5,12 @@ import { reinitialiserBase } from './db.js';
 
 // Limite basse pour ce fichier seulement (setup-env la relève pour les autres).
 process.env.AUTH_LIMITE_PAR_MINUTE = '3';
-// Un proxy de confiance (Caddy) : l'IP du client vient de X-Forwarded-For.
-process.env.TRUST_PROXY = '1';
+// Un proxy de confiance (Caddy, 10.0.0.1) : l'IP du client vient de X-Forwarded-For.
+process.env.TRUST_PROXY = '10.0.0.1';
 const app = buildApp();
+// Même API sans proxy de confiance : X-Forwarded-For doit être ignoré.
+process.env.TRUST_PROXY = '';
+const appSansProxy = buildApp();
 
 beforeEach(async () => {
   await reinitialiserBase();
@@ -15,6 +18,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await app.close();
+  await appSansProxy.close();
   await fermerPrisma();
 });
 
@@ -69,5 +73,31 @@ describe('limite de débit par IP sur /auth/* (audit de sécurité)', () => {
     for (let i = 0; i < 3; i++) await viaProxy('198.51.100.1');
     expect((await viaProxy('198.51.100.1')).statusCode).toBe(429);
     expect((await viaProxy('198.51.100.2')).statusCode).toBe(401);
+  });
+
+  it('sans proxy de confiance, X-Forwarded-For est ignoré (pas d’usurpation d’IP)', async () => {
+    const usurper = (ipAnnoncee: string) =>
+      appSansProxy.inject({
+        method: 'POST',
+        url: '/auth/connexion',
+        remoteAddress: '203.0.113.9',
+        headers: { 'x-forwarded-for': ipAnnoncee },
+        payload: { telephone: '07 55 55 55 55', motDePasse: 'mauvais-mot-de-passe' },
+      });
+    for (let i = 0; i < 3; i++) await usurper(`198.51.100.${i + 10}`);
+    expect((await usurper('198.51.100.99')).statusCode).toBe(429);
+  });
+
+  it('une connexion qui ne vient pas du proxy de confiance ne peut pas fixer son IP', async () => {
+    const usurper = (ipAnnoncee: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/auth/connexion',
+        remoteAddress: '203.0.113.10',
+        headers: { 'x-forwarded-for': ipAnnoncee },
+        payload: { telephone: '07 55 55 55 55', motDePasse: 'mauvais-mot-de-passe' },
+      });
+    for (let i = 0; i < 3; i++) await usurper(`198.51.100.${i + 20}`);
+    expect((await usurper('198.51.100.98')).statusCode).toBe(429);
   });
 });

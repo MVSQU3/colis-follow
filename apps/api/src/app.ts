@@ -9,12 +9,12 @@ export const MESSAGE_TROP_DE_REQUETES = 'Trop de requêtes. Réessayez dans une 
 
 export function buildApp(): FastifyInstance {
   const config = lireConfig();
-  const proxysDeConfiance = config.TRUST_PROXY || 0;
   const app = Fastify({
     logger: process.env.NODE_ENV !== 'test',
     // Derrière Caddy : l'IP du client (limite de débit) vient de X-Forwarded-For.
-    // Fonction équivalente à « N sauts de confiance » (le type Fastify n'accepte pas un nombre).
-    trustProxy: (_adresse: string, saut: number) => saut < proxysDeConfiance,
+    // Liste d'IP/CIDR : Fastify vérifie que la connexion vient bien d'un proxy de confiance
+    // avant de lire X-Forwarded-For (jamais un nombre de sauts, falsifiable).
+    trustProxy: config.TRUST_PROXY,
   });
 
   enregistrerGestionErreurs(app);
