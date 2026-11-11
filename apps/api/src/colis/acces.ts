@@ -130,14 +130,27 @@ export async function changerStatut(
     const maintenant = new Date();
     // Mise à jour conditionnée sur le statut lu : une requête concurrente qui l'a déjà
     // changé fait échouer celle-ci (aucun double événement, aucune écriture après « Livré »).
+    // Elle verrouille aussi la ligne du colis jusqu'à la fin de la transaction.
     const { count } = await tx.colis.updateMany({
       where: { id: colisId, transitaireId, statut: actuel.statut },
       data: { statut: vers, ...(vers === 'LIVRE' ? { livreLe: maintenant } : {}) },
     });
     if (count === 0) return { type: 'conflit' };
 
+    // Sous ce verrou, les événements du colis sont écrits l'un après l'autre : on garantit
+    // une date strictement croissante (même milliseconde, écart d'horloge API / base),
+    // seul critère de tri de l'historique.
+    const dernier = await tx.evenementStatut.findFirst({
+      where: { colisId },
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+    const date =
+      dernier && dernier.date.getTime() >= maintenant.getTime()
+        ? new Date(dernier.date.getTime() + 1)
+        : maintenant;
     await tx.evenementStatut.create({
-      data: { colisId, statut: vers, auteurId: transitaireId, date: maintenant },
+      data: { colisId, statut: vers, auteurId: transitaireId, date },
     });
     const colis = await tx.colis.findFirstOrThrow({
       where: { id: colisId, transitaireId },
@@ -148,7 +161,11 @@ export async function changerStatut(
 }
 
 /** Historique des statuts d'un colis du transitaire, du plus ancien au plus récent ; null si introuvable. */
-export async function historiqueColis(prisma: PrismaClient, transitaireId: string, colisId: string) {
+export async function historiqueColis(
+  prisma: PrismaClient,
+  transitaireId: string,
+  colisId: string,
+) {
   const colis = await prisma.colis.findFirst({
     where: { id: colisId, transitaireId },
     select: {

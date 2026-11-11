@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { changerStatut } from '../src/colis/acces.js';
 import { MESSAGE_COLIS_LIVRE } from '../src/colis/routes.js';
 import { fermerPrisma, prisma } from '../src/db/client.js';
+import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { reinitialiserBase } from './db.js';
 
 const app = buildApp();
@@ -300,5 +302,74 @@ describe('critère 4 : isolation entre transitaires', () => {
     expect((await changer(colis.id, { statut: 'EXPEDIE' })).statusCode).toBe(401);
     expect((await historique(colis.id)).statusCode).toBe(401);
     expect(await compterEvenements(colis.id)).toBe(0);
+  });
+});
+
+/** Lie les méthodes au délégué d'origine, pour un Proxy qui n'en intercepte qu'une. */
+function lier<T extends object>(cible: T, cle: string | symbol) {
+  const valeur = Reflect.get(cible, cle) as unknown;
+  return typeof valeur === 'function'
+    ? (valeur as (...a: unknown[]) => unknown).bind(cible)
+    : valeur;
+}
+
+describe('robustesse de l’historique', () => {
+  it('conflit : si le statut change entre la lecture et l’écriture, rien n’est écrit', async () => {
+    const t = await session(transitaireA);
+    const colis = await colisEnBase(t.utilisateur.id);
+    // Transaction instrumentée : une autre écriture change le statut juste avant l'updateMany.
+    const prismaInstrumente = {
+      $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+        prisma.$transaction((tx) =>
+          fn(
+            new Proxy(tx, {
+              get(cibleTx, cleTx) {
+                if (cleTx !== 'colis') return lier(cibleTx, cleTx);
+                return new Proxy(cibleTx.colis, {
+                  get(delegue, cle) {
+                    if (cle !== 'updateMany') return lier(delegue, cle);
+                    return async (args: Parameters<typeof delegue.updateMany>[0]) => {
+                      await prisma.colis.update({
+                        where: { id: colis.id },
+                        data: { statut: 'EXPEDIE' },
+                      });
+                      return delegue.updateMany(args);
+                    };
+                  },
+                });
+              },
+            }),
+          ),
+        ),
+    } as unknown as PrismaClient;
+
+    const resultat = await changerStatut(
+      prismaInstrumente,
+      t.utilisateur.id,
+      colis.id,
+      'EXPEDIE',
+      false,
+    );
+    expect(resultat).toEqual({ type: 'conflit' });
+    const evenements = await prisma.evenementStatut.findMany({ where: { colisId: colis.id } });
+    expect(evenements).toHaveLength(0);
+  });
+
+  it('l’horodatage reste strictement croissant même si le dernier événement est daté plus tard', async () => {
+    const t = await session(transitaireA);
+    const colis = await colisEnBase(t.utilisateur.id);
+    // Écart d'horloge simulé : l'événement initial est daté 5 s dans le futur.
+    const futur = new Date(Date.now() + 5000);
+    await prisma.evenementStatut.create({
+      data: { colisId: colis.id, statut: 'RECU_EN_CHINE', auteurId: t.utilisateur.id, date: futur },
+    });
+
+    const res = await changer(colis.id, { statut: 'EXPEDIE' }, t.jetonAcces);
+    expect(res.statusCode).toBe(200);
+
+    const h = await historique(colis.id, t.jetonAcces);
+    const liste = h.json() as { statut: string; date: string }[];
+    expect(liste.map((e) => e.statut)).toEqual(['RECU_EN_CHINE', 'EXPEDIE']);
+    expect(new Date(liste[1]!.date).getTime()).toBeGreaterThan(futur.getTime());
   });
 });
