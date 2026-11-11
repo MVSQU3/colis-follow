@@ -23,15 +23,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : ADR 0002. Migration validée par l'humain. Téléphone unique ; code de suivi unique ; date prévue initiale séparée de la date courante.
 - **Dépend de** : —
 
-### #2 — Inscription et connexion (API) · [feature] · statut : à faire
+### #2 — Inscription et connexion (API) · [feature] · statut : terminé
 
 - **US liée** : US-01
 - **Contexte** : créer un compte (client ou transitaire) avec téléphone et mot de passe.
 - **Critères d'acceptation** :
-  - [ ] Inscription valide : compte créé, jeton d'accès et de renouvellement renvoyés.
-  - [ ] Numéro déjà utilisé, numéro invalide, mot de passe de moins de 8 caractères : refusés avec un message clair.
-  - [ ] « 07 12 34 56 78 » et « +225 0712345678 » désignent le même numéro (normalisation au format international).
-  - [ ] Mauvais mot de passe : erreur générique, sans révéler si le numéro existe.
+  - [x] Inscription valide : compte créé, jeton d'accès et de renouvellement renvoyés.
+  - [x] Numéro déjà utilisé, numéro invalide, mot de passe de moins de 8 caractères : refusés avec un message clair.
+  - [x] « 07 12 34 56 78 » et « +225 0712345678 » désignent le même numéro (normalisation au format international).
+  - [x] Mauvais mot de passe : erreur générique, sans révéler si le numéro existe.
 - **Notes techniques** : ADR 0006 ; argon2id ; schémas zod dans `packages/shared`. Un transitaire fournit aussi le nom de son entreprise.
 - **Dépend de** : #1
 
@@ -44,7 +44,7 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
   - [ ] La déconnexion révoque le jeton de renouvellement.
   - [ ] Après 5 échecs consécutifs, la connexion est bloquée temporairement.
   - [ ] Un client ne peut pas appeler une route transitaire, et inversement (403).
-- **Notes techniques** : garde de rôle réutilisable par toutes les routes ; cookie httpOnly pour le web.
+- **Notes techniques** : garde de rôle réutilisable par toutes les routes ; cookie httpOnly pour le web. Priorité issue de l'audit de #2 : limiter le débit de `/auth/*` (chaque hachage argon2 coûte ~19 Mio de mémoire) ; purger les jetons de renouvellement expirés.
 - **Dépend de** : #2
 
 ### #4 — Création de colis (API) · [feature] · statut : à faire

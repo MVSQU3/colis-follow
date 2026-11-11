@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M1 — Transitaire (13 issues, GitHub #1 à #13)
 **Dernière mise à jour** : 2026-11-11
-**Prochaine action** : `/projet:feature 2` (inscription et connexion, API)
+**Prochaine action** : `/projet:feature 3` (renouvellement, déconnexion, blocage et contrôle des rôles)
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -15,7 +15,8 @@
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
 - Issue en cours : aucune
-- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial (1/13)
+- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) (2/13)
+- Manque : aucune CI (lint, typecheck, tests, build) — à proposer via `/projet:ship`
 - Note machine : si `pnpm.exe` répond « CommandNotFound », lancer `corepack enable pnpm` (admin)
 
 ## Finaliser

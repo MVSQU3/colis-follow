@@ -28,7 +28,7 @@ Un seul processus API (monolithe modulaire) contient : les routes, le worker AIS
 | Notifications | Expo Push (pas de SMS ni WhatsApp) | — |
 
 ## Modules (apps/api)
-- `auth` : inscription, connexion, refresh, déconnexion, limitation des tentatives.
+- `auth` : inscription (`POST /auth/inscription`), connexion (`POST /auth/connexion`) ; jeton d'accès JWT HS256 de 15 min, jeton de renouvellement de 30 jours stocké haché (SHA-256) ; refresh, déconnexion, limitation des tentatives. Erreurs au format `{ message, champs? }`.
 - `colis` : création, liste, détail, changement de statut, report de date, code de suivi.
 - `rattachement` : lier un colis à un client par code, compter les colis par téléphone.
 - `notifications` : enregistrement des jetons push, envoi via Expo Push.
