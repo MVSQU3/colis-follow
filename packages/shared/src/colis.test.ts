@@ -158,4 +158,18 @@ describe('schéma de modification de l’identifiant', () => {
     const r = schemaModificationIdentifiant.safeParse({ identifiantTransport: 'a'.repeat(101) });
     expect(r.success).toBe(false);
   });
+
+  it.each([123, ['a'], { a: 1 }])(
+    'refuse un identifiant non texte (%j) avec un message en français',
+    (v) => {
+      const r = schemaModificationIdentifiant.safeParse({ identifiantTransport: v });
+      expect(r.success).toBe(false);
+      if (!r.success) {
+        expect(r.error.issues[0]?.path).toEqual(['identifiantTransport']);
+        expect(r.error.issues[0]?.message).toBe(
+          'L’identifiant du navire ou du vol doit être un texte.',
+        );
+      }
+    },
+  );
 });

@@ -52,7 +52,9 @@ export type EntreeCreationColis = z.infer<typeof schemaCreationColis>;
 /** Corps de la modification de l'identifiant : le champ est obligatoire (null pour l'effacer). */
 export const schemaModificationIdentifiant = z.object({
   identifiantTransport: z
-    .union([identifiantTransport, z.undefined()])
+    .union([identifiantTransport, z.undefined()], {
+      error: 'L’identifiant du navire ou du vol doit être un texte.',
+    })
     .refine(
       (valeur) => valeur !== undefined,
       'L’identifiant du navire ou du vol est obligatoire (null pour l’effacer).',
