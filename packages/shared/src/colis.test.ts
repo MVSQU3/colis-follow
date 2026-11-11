@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ALPHABET_CODE_SUIVI,
+  LONGUEUR_CODE_SUIVI,
+  schemaCreationColis,
+  schemaModificationIdentifiant,
+} from './colis.js';
+
+const valide = {
+  nomClient: 'Awa Traoré',
+  telephoneClient: '07 12 34 56 78',
+  mode: 'MARITIME',
+  identifiantTransport: '227123456',
+  datePrevue: '2026-12-11',
+};
+
+type Resultat = { success: boolean; error?: { issues: { path: PropertyKey[] }[] } };
+
+function chemins(resultat: Resultat) {
+  return (resultat.error?.issues ?? []).map((i) => i.path[0]);
+}
+
+describe('constantes du code de suivi', () => {
+  it('l’alphabet exclut les caractères ambigus 0 O 1 I L', () => {
+    expect(ALPHABET_CODE_SUIVI).toBe('23456789ABCDEFGHJKMNPQRSTUVWXYZ');
+    for (const c of ['0', 'O', '1', 'I', 'L']) expect(ALPHABET_CODE_SUIVI).not.toContain(c);
+  });
+
+  it('la longueur du code est de 10 caractères', () => {
+    expect(LONGUEUR_CODE_SUIVI).toBe(10);
+  });
+});
+
+describe('schéma de création de colis', () => {
+  it('accepte des champs valides et normalise le téléphone du client', () => {
+    const r = schemaCreationColis.safeParse(valide);
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.telephoneClient).toBe('+2250712345678');
+      expect(r.data.nomClient).toBe('Awa Traoré');
+      expect(r.data.mode).toBe('MARITIME');
+      expect(r.data.identifiantTransport).toBe('227123456');
+      expect(r.data.datePrevue).toBe('2026-12-11');
+    }
+  });
+
+  it('accepte le mode AERIEN', () => {
+    expect(schemaCreationColis.safeParse({ ...valide, mode: 'AERIEN' }).success).toBe(true);
+  });
+
+  it('supprime les espaces autour du nom et de l’identifiant', () => {
+    const r = schemaCreationColis.safeParse({
+      ...valide,
+      nomClient: '  Awa  ',
+      identifiantTransport: ' 227123456 ',
+    });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.nomClient).toBe('Awa');
+      expect(r.data.identifiantTransport).toBe('227123456');
+    }
+  });
+
+  it.each(['nomClient', 'telephoneClient', 'mode', 'datePrevue'])(
+    'refuse l’absence du champ obligatoire %s',
+    (champ) => {
+      const corps: Record<string, unknown> = { ...valide };
+      delete corps[champ];
+      const r = schemaCreationColis.safeParse(corps);
+      expect(r.success).toBe(false);
+      expect(chemins(r)).toContain(champ);
+    },
+  );
+
+  it('refuse un nom vide ou composé d’espaces', () => {
+    const r = schemaCreationColis.safeParse({ ...valide, nomClient: '   ' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('nomClient');
+  });
+
+  it('refuse un nom de plus de 100 caractères', () => {
+    const r = schemaCreationColis.safeParse({ ...valide, nomClient: 'a'.repeat(101) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('nomClient');
+  });
+
+  it('refuse un téléphone invalide', () => {
+    const r = schemaCreationColis.safeParse({ ...valide, telephoneClient: '123' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('telephoneClient');
+  });
+
+  it('refuse un mode inconnu', () => {
+    const r = schemaCreationColis.safeParse({ ...valide, mode: 'TERRESTRE' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('mode');
+  });
+
+  it.each(['2026-02-30', '11/12/2026', '2026-13-01', 'demain', ''])(
+    'refuse la date prévue invalide « %s »',
+    (datePrevue) => {
+      const r = schemaCreationColis.safeParse({ ...valide, datePrevue });
+      expect(r.success).toBe(false);
+      expect(chemins(r)).toContain('datePrevue');
+    },
+  );
+
+  it('ne refuse pas une date passée (contrôle fait côté API)', () => {
+    expect(schemaCreationColis.safeParse({ ...valide, datePrevue: '2020-01-01' }).success).toBe(
+      true,
+    );
+  });
+
+  it('identifiant de transport absent, vide ou null devient null', () => {
+    const sans: Record<string, unknown> = { ...valide };
+    delete sans.identifiantTransport;
+    for (const corps of [
+      sans,
+      { ...valide, identifiantTransport: '' },
+      { ...valide, identifiantTransport: '   ' },
+      { ...valide, identifiantTransport: null },
+    ]) {
+      const r = schemaCreationColis.safeParse(corps);
+      expect(r.success).toBe(true);
+      if (r.success) expect(r.data.identifiantTransport).toBeNull();
+    }
+  });
+
+  it('refuse un identifiant de transport de plus de 100 caractères', () => {
+    const r = schemaCreationColis.safeParse({ ...valide, identifiantTransport: 'a'.repeat(101) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('identifiantTransport');
+  });
+});
+
+describe('schéma de modification de l’identifiant', () => {
+  it('accepte un identifiant et le nettoie', () => {
+    const r = schemaModificationIdentifiant.safeParse({ identifiantTransport: ' 227123456 ' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.identifiantTransport).toBe('227123456');
+  });
+
+  it('accepte null et la chaîne vide (devient null)', () => {
+    for (const v of [null, '', '  ']) {
+      const r = schemaModificationIdentifiant.safeParse({ identifiantTransport: v });
+      expect(r.success).toBe(true);
+      if (r.success) expect(r.data.identifiantTransport).toBeNull();
+    }
+  });
+
+  it('refuse un corps sans le champ identifiantTransport', () => {
+    const r = schemaModificationIdentifiant.safeParse({});
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('identifiantTransport');
+  });
+
+  it('refuse plus de 100 caractères', () => {
+    const r = schemaModificationIdentifiant.safeParse({ identifiantTransport: 'a'.repeat(101) });
+    expect(r.success).toBe(false);
+  });
+});
