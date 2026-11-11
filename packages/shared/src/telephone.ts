@@ -8,7 +8,11 @@ export const PAYS_PAR_DEFAUT = 'CI';
  * Renvoie null si le numéro n'est pas valide.
  */
 export function normaliserTelephone(saisie: string): string | null {
-  const numero = parsePhoneNumberFromString(saisie, PAYS_PAR_DEFAUT);
+  // extract: false : la saisie entière doit être un numéro (pas de numéro noyé dans du texte).
+  const numero = parsePhoneNumberFromString(saisie, {
+    defaultCountry: PAYS_PAR_DEFAUT,
+    extract: false,
+  });
   if (!numero || !numero.isValid()) return null;
   return numero.number;
 }

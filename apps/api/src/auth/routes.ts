@@ -3,7 +3,12 @@ import { schemaConnexion, schemaInscription } from '@colis-follow/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { ErreurHttp, valider } from '../erreurs.js';
 import { emettreJetons } from './jetons.js';
-import { hacherMotDePasse, verificationFactice, verifierMotDePasse } from './mot-de-passe.js';
+import {
+  hacherMotDePasse,
+  preparerVerificationFactice,
+  verificationFactice,
+  verifierMotDePasse,
+} from './mot-de-passe.js';
 
 export const MESSAGE_NUMERO_UTILISE = 'Ce numéro de téléphone est déjà utilisé.';
 export const MESSAGE_CONNEXION_ECHOUEE = 'Téléphone ou mot de passe incorrect.';
@@ -27,28 +32,33 @@ export async function routesAuth(
   app: FastifyInstance,
   { prisma }: { prisma: PrismaClient },
 ): Promise<void> {
+  await preparerVerificationFactice();
+
   app.post('/auth/inscription', async (requete, reponse) => {
     const entree = valider(schemaInscription, requete.body);
     const motDePasseHash = await hacherMotDePasse(entree.motDePasse);
 
-    const utilisateur = await prisma.user
-      .create({
-        data: {
-          role: entree.role,
-          nom: entree.nom,
-          telephone: entree.telephone,
-          motDePasseHash,
-          nomEntreprise: entree.role === 'TRANSITAIRE' ? entree.nomEntreprise : null,
-        },
-        select: champsPublics,
+    // Compte et jeton de renouvellement dans une seule transaction : pas de compte sans session.
+    const resultat = await prisma
+      .$transaction(async (tx) => {
+        const utilisateur = await tx.user.create({
+          data: {
+            role: entree.role,
+            nom: entree.nom,
+            telephone: entree.telephone,
+            motDePasseHash,
+            nomEntreprise: entree.role === 'TRANSITAIRE' ? entree.nomEntreprise : null,
+          },
+          select: champsPublics,
+        });
+        return { utilisateur, ...(await emettreJetons(app, tx, utilisateur)) };
       })
       .catch((erreur: unknown) => {
         if (estViolationUnicite(erreur)) throw new ErreurHttp(409, MESSAGE_NUMERO_UTILISE);
         throw erreur;
       });
 
-    const jetons = await emettreJetons(app, prisma, utilisateur);
-    return reponse.status(201).send({ utilisateur, ...jetons });
+    return reponse.status(201).send(resultat);
   });
 
   app.post('/auth/connexion', async (requete) => {
