@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { normaliserTelephone } from './telephone.js';
+import { champTelephone } from './telephone.js';
 
 export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
 /** Bornes hautes : évitent de stocker ou de hacher des entrées démesurées. */
@@ -8,14 +8,7 @@ export const LONGUEUR_MAX_NOM = 100;
 
 const motDePasseTropLong = `Le mot de passe doit contenir au plus ${LONGUEUR_MAX_MOT_DE_PASSE} caractères.`;
 
-const telephone = z.string({ error: 'Le téléphone est obligatoire.' }).transform((saisie, ctx) => {
-  const normalise = normaliserTelephone(saisie);
-  if (!normalise) {
-    ctx.addIssue({ code: 'custom', message: 'Numéro de téléphone invalide.' });
-    return z.NEVER;
-  }
-  return normalise;
-});
+const telephone = champTelephone();
 
 const base = {
   nom: z

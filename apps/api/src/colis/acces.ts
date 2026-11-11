@@ -1,0 +1,99 @@
+import type { EntreeCreationColis } from '@colis-follow/shared';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { genererCodeSuivi } from './code-suivi.js';
+
+/*
+ * Couche d'accès aux colis du transitaire : chaque lecture ou écriture est filtrée par
+ * transitaireId (CLAUDE.md). Les routes n'interrogent jamais prisma.colis directement.
+ */
+
+/** Champs renvoyés au transitaire. */
+const champsColis = {
+  id: true,
+  codeSuivi: true,
+  nomClient: true,
+  telephoneClient: true,
+  mode: true,
+  identifiantTransport: true,
+  datePrevueInitiale: true,
+  datePrevueCourante: true,
+  statut: true,
+  creeLe: true,
+} as const;
+
+/** Nombre d'essais si un code tiré existe déjà (≈ 2^49 codes : collision très improbable). */
+const ESSAIS_CODE_SUIVI = 5;
+
+function estViolationUnicite(erreur: unknown): boolean {
+  return (
+    typeof erreur === 'object' && erreur !== null && 'code' in erreur && erreur.code === 'P2002'
+  );
+}
+
+/** Date « AAAA-MM-JJ » → minuit UTC, tel que stocké dans une colonne @db.Date. */
+function versDate(jour: string): Date {
+  return new Date(`${jour}T00:00:00.000Z`);
+}
+
+/** Crée le colis (statut initial par défaut) et son premier événement, dans une transaction. */
+export async function creerColis(
+  prisma: PrismaClient,
+  transitaireId: string,
+  entree: EntreeCreationColis,
+) {
+  const datePrevue = versDate(entree.datePrevue);
+  for (let essai = 1; ; essai++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const colis = await tx.colis.create({
+          data: {
+            codeSuivi: genererCodeSuivi(),
+            transitaireId,
+            nomClient: entree.nomClient,
+            telephoneClient: entree.telephoneClient,
+            mode: entree.mode,
+            identifiantTransport: entree.identifiantTransport,
+            // La date initiale est figée ici et ne sera plus jamais modifiée.
+            datePrevueInitiale: datePrevue,
+            datePrevueCourante: datePrevue,
+          },
+          select: champsColis,
+        });
+        await tx.evenementStatut.create({
+          data: { colisId: colis.id, statut: colis.statut, auteurId: transitaireId },
+        });
+        return colis;
+      });
+    } catch (erreur) {
+      if (!estViolationUnicite(erreur) || essai >= ESSAIS_CODE_SUIVI) throw erreur;
+    }
+  }
+}
+
+export type ResultatModification =
+  | { type: 'ok'; colis: Awaited<ReturnType<typeof creerColis>> }
+  | { type: 'introuvable' }
+  | { type: 'livre' };
+
+/** Modifie l'identifiant navire/vol d'un colis du transitaire, sauf s'il est livré. */
+export async function modifierIdentifiantTransport(
+  prisma: PrismaClient,
+  transitaireId: string,
+  colisId: string,
+  identifiantTransport: string | null,
+): Promise<ResultatModification> {
+  return prisma.$transaction(async (tx) => {
+    // Mise à jour conditionnelle : aucune fenêtre entre le contrôle « Livré » et l'écriture.
+    const { count } = await tx.colis.updateMany({
+      where: { id: colisId, transitaireId, statut: { not: 'LIVRE' } },
+      data: { identifiantTransport },
+    });
+    const colis = await tx.colis.findFirst({
+      where: { id: colisId, transitaireId },
+      select: champsColis,
+    });
+    if (!colis) return { type: 'introuvable' };
+    if (count === 0) return { type: 'livre' };
+    return { type: 'ok', colis };
+  });
+}

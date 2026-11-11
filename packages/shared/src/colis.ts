@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { LONGUEUR_MAX_NOM } from './auth.js';
+import { MODES } from './statuts.js';
+import { champTelephone } from './telephone.js';
+
+/** Alphabet du code de suivi : sans 0, O, 1, I ni L, qui se confondent à la lecture. */
+export const ALPHABET_CODE_SUIVI = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+/** 31^10 ≈ 2^49 : au-delà des 40 bits exigés par l'ADR 0003. */
+export const LONGUEUR_CODE_SUIVI = 10;
+
+export const LONGUEUR_MAX_IDENTIFIANT_TRANSPORT = 100;
+
+/** Navire (MMSI, IMO ou nom) ou numéro de vol, en texte libre. Vide ou absent → null. */
+const identifiantTransport = z
+  .string({ error: 'L’identifiant du navire ou du vol doit être un texte.' })
+  .trim()
+  .max(
+    LONGUEUR_MAX_IDENTIFIANT_TRANSPORT,
+    `L’identifiant du navire ou du vol doit contenir au plus ${LONGUEUR_MAX_IDENTIFIANT_TRANSPORT} caractères.`,
+  )
+  .nullable()
+  .transform((valeur) => (valeur ? valeur : null));
+
+const MESSAGE_DATE_PREVUE = 'La date prévue est obligatoire, au format AAAA-MM-JJ.';
+
+/** Date calendaire « AAAA-MM-JJ » réellement existante (refuse le 30 février). */
+const datePrevue = z
+  .string({ error: MESSAGE_DATE_PREVUE })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, MESSAGE_DATE_PREVUE)
+  .refine((saisie) => {
+    const date = new Date(`${saisie}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === saisie;
+  }, 'La date prévue n’existe pas.');
+
+export const schemaCreationColis = z.object({
+  nomClient: z
+    .string({ error: 'Le nom du client est obligatoire.' })
+    .trim()
+    .min(1, 'Le nom du client est obligatoire.')
+    .max(
+      LONGUEUR_MAX_NOM,
+      `Le nom du client doit contenir au plus ${LONGUEUR_MAX_NOM} caractères.`,
+    ),
+  telephoneClient: champTelephone('Le téléphone du client est obligatoire.'),
+  mode: z.enum(MODES, { error: 'Le mode doit être AERIEN ou MARITIME.' }),
+  identifiantTransport: identifiantTransport.optional().transform((valeur) => valeur ?? null),
+  datePrevue,
+});
+
+export type EntreeCreationColis = z.infer<typeof schemaCreationColis>;
+
+/** Corps de la modification de l'identifiant : le champ est obligatoire (null pour l'effacer). */
+export const schemaModificationIdentifiant = z.object({
+  identifiantTransport: z
+    .union([identifiantTransport, z.undefined()], {
+      error: 'L’identifiant du navire ou du vol doit être un texte.',
+    })
+    .refine(
+      (valeur) => valeur !== undefined,
+      'L’identifiant du navire ou du vol est obligatoire (null pour l’effacer).',
+    )
+    .transform((valeur) => valeur ?? null),
+});
+
+export type EntreeModificationIdentifiant = z.infer<typeof schemaModificationIdentifiant>;

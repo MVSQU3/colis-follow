@@ -48,15 +48,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Dépend de** : #2
 - **Livré** : limite de débit par IP sur `/auth/*` incluse. Reste à faire (avant la production) : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` anciennes (tâche planifiée).
 
-### #4 — Création de colis (API) · [feature] · statut : à faire
+### #4 — Création de colis (API) · [feature] · statut : terminé
 
 - **US liée** : US-02
 - **Contexte** : le transitaire enregistre un colis pour un client.
 - **Critères d'acceptation** :
-  - [ ] Avec des champs valides (nom et téléphone du client, mode, identifiant navire ou vol, date prévue), le colis est créé avec un code de suivi unique, le statut « Reçu en Chine » et un premier événement d'historique.
-  - [ ] La date prévue saisie devient la date initiale (figée) et la date courante.
-  - [ ] Champ obligatoire manquant ou date prévue dans le passé : refusé.
-  - [ ] L'identifiant navire ou vol peut être vide à la création et modifié plus tard.
+  - [x] Avec des champs valides (nom et téléphone du client, mode, identifiant navire ou vol, date prévue), le colis est créé avec un code de suivi unique, le statut « Reçu en Chine » et un premier événement d'historique.
+  - [x] La date prévue saisie devient la date initiale (figée) et la date courante.
+  - [x] Champ obligatoire manquant ou date prévue dans le passé : refusé.
+  - [x] L'identifiant navire ou vol peut être vide à la création et modifié plus tard (`PATCH /transitaire/colis/:id`).
 - **Notes techniques** : code aléatoire cryptographique, alphabet sans caractères ambigus, au moins 8 caractères ; téléphone du client normalisé ; le colis appartient au transitaire connecté.
 - **Dépend de** : #3
 
