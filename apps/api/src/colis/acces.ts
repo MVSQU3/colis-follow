@@ -1,4 +1,4 @@
-import type { EntreeCreationColis } from '@colis-follow/shared';
+import { exigeConfirmation, type EntreeCreationColis, type Statut } from '@colis-follow/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { genererCodeSuivi } from './code-suivi.js';
 
@@ -96,4 +96,67 @@ export async function modifierIdentifiantTransport(
     if (count === 0) return { type: 'livre' };
     return { type: 'ok', colis };
   });
+}
+
+export type ResultatChangementStatut =
+  | { type: 'ok'; colis: Awaited<ReturnType<typeof creerColis>> }
+  | { type: 'introuvable' }
+  | { type: 'livre' }
+  | { type: 'identique' }
+  | { type: 'confirmation' }
+  | { type: 'conflit' };
+
+/**
+ * Change le statut d'un colis du transitaire et ajoute l'événement d'historique, dans une
+ * transaction. Un saut ou un retour en arrière exige `confirmation`. Un colis livré est figé.
+ */
+export async function changerStatut(
+  prisma: PrismaClient,
+  transitaireId: string,
+  colisId: string,
+  vers: Statut,
+  confirmation: boolean,
+): Promise<ResultatChangementStatut> {
+  return prisma.$transaction(async (tx) => {
+    const actuel = await tx.colis.findFirst({
+      where: { id: colisId, transitaireId },
+      select: { statut: true },
+    });
+    if (!actuel) return { type: 'introuvable' };
+    if (actuel.statut === 'LIVRE') return { type: 'livre' };
+    if (actuel.statut === vers) return { type: 'identique' };
+    if (exigeConfirmation(actuel.statut, vers) && !confirmation) return { type: 'confirmation' };
+
+    const maintenant = new Date();
+    // Mise à jour conditionnée sur le statut lu : une requête concurrente qui l'a déjà
+    // changé fait échouer celle-ci (aucun double événement, aucune écriture après « Livré »).
+    const { count } = await tx.colis.updateMany({
+      where: { id: colisId, transitaireId, statut: actuel.statut },
+      data: { statut: vers, ...(vers === 'LIVRE' ? { livreLe: maintenant } : {}) },
+    });
+    if (count === 0) return { type: 'conflit' };
+
+    await tx.evenementStatut.create({
+      data: { colisId, statut: vers, auteurId: transitaireId, date: maintenant },
+    });
+    const colis = await tx.colis.findFirstOrThrow({
+      where: { id: colisId, transitaireId },
+      select: champsColis,
+    });
+    return { type: 'ok', colis };
+  });
+}
+
+/** Historique des statuts d'un colis du transitaire, du plus ancien au plus récent ; null si introuvable. */
+export async function historiqueColis(prisma: PrismaClient, transitaireId: string, colisId: string) {
+  const colis = await prisma.colis.findFirst({
+    where: { id: colisId, transitaireId },
+    select: {
+      evenements: {
+        orderBy: { date: 'asc' },
+        select: { statut: true, date: true, auteur: { select: { id: true, nom: true } } },
+      },
+    },
+  });
+  return colis ? colis.evenements : null;
 }

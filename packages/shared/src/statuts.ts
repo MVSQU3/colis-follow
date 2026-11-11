@@ -22,3 +22,8 @@ export function indexStatut(statut: Statut): number {
 export function estTransitionNormale(de: Statut, vers: Statut): boolean {
   return indexStatut(vers) === indexStatut(de) + 1;
 }
+
+/** Vrai si le passage saute un statut ou revient en arrière : le transitaire doit confirmer. */
+export function exigeConfirmation(de: Statut, vers: Statut): boolean {
+  return !estTransitionNormale(de, vers);
+}
