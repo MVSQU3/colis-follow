@@ -9,7 +9,7 @@
 - [x] Brief (`docs/brief.md`)
 - [x] Interview + PRD (`docs/PRD.md`)
 - [x] Architecture + ADR (`docs/ARCHITECTURE.md`, `docs/adr/`)
-- [x] Installation (git, CLAUDE.md, `.claude/settings.json`, outillage) — échafaudage du monorepo : en attente d accord
+- [x] Installation (git, CLAUDE.md, `.claude/settings.json`, outillage)
 - [ ] Roadmap + issues M1 (`docs/ROADMAP.md` / GitHub)
 
 ## Mener

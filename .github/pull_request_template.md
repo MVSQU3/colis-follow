@@ -1,16 +1,20 @@
 ## Quoi
+
 <Résumé en 2 lignes.>
 
 Closes #<n>
 
 ## Pourquoi
+
 <Lien avec la user story US-NN.>
 
 ## Comment vérifier
+
 - [ ] Critère 1 — preuve : <commande / capture>
 - [ ] Critère 2 — preuve : …
 
 ## Checklist
+
 - [ ] Tests ajoutés (écrits avant le code) et verts
 - [ ] Lint + typecheck + build verts
 - [ ] Migrations réversibles (si applicable)

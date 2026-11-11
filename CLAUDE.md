@@ -2,20 +2,24 @@
 
 Suivi de colis Chine → Afrique de l'Ouest (aérien et maritime) : app mobile pour les clients, app web pour les transitaires.
 
-## Commandes (à confirmer après l'échafaudage, pnpm prévu)
+## Commandes (pnpm)
+
 - Installer : `pnpm install`
-- Dev : `pnpm dev` (API + web) · mobile : `pnpm --filter mobile start`
-- Tests : `pnpm test` · un fichier : `pnpm test -- chemin`
+- Dev : `pnpm dev` (API + web) · mobile : `pnpm --filter @colis-follow/mobile start`
+- Tests : `pnpm test` · un paquet : `pnpm --filter @colis-follow/api test`
 - Lint / types : `pnpm lint` · `pnpm typecheck`
-- Build : `pnpm build` · E2E web : `pnpm e2e`
-- Migrations : `pnpm db:migrate` (validation humaine requise)
+- Build : `pnpm build`
+- À venir : `pnpm e2e` (Playwright), `pnpm db:migrate` (Prisma, validation humaine requise)
+- TypeScript reste en 6.x : typescript-eslint ne supporte pas encore la 7.
 
 ## Architecture
+
 - Monorepo pnpm : `apps/api` (Fastify), `apps/web` (React + Vite), `apps/mobile` (Expo), `packages/shared` (types, schémas zod, statuts).
 - PostgreSQL + Prisma. Un seul processus API : routes + worker AISstream + tâche des retards.
 - Décisions : voir `docs/adr/` — relis-les avant de proposer une alternative. Specs : `docs/PRD.md`.
 
 ## Règles du projet
+
 - Tout colis lu ou modifié est filtré par propriétaire (transitaire) ou par lien client, dans la couche d'accès aux données. Chaque route a un test d'isolation.
 - Un client ne voit un colis qu'après saisie du code de suivi. Code inconnu ou déjà pris : même message d'erreur (ADR 0003).
 - La date prévue initiale ne change jamais. Tout report crée un `ReportDate` avec une raison.
@@ -28,7 +32,9 @@ Suivi de colis Chine → Afrique de l'Ouest (aérien et maritime) : app mobile p
 - Secrets uniquement en variables d'environnement ; `.env.example` sans valeurs.
 
 ## Définition de « fini »
+
 Tests + lint + typecheck + build verts, chaque critère d'acceptation vérifié avec une preuve, doc et `.env.example` à jour.
 
 ## Méthode
+
 Projet piloté avec le plugin `projet` : état dans `docs/ETAT-PROJET.md`, specs dans `docs/PRD.md`.
