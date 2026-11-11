@@ -60,15 +60,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : code aléatoire cryptographique, alphabet sans caractères ambigus, au moins 8 caractères ; téléphone du client normalisé ; le colis appartient au transitaire connecté.
 - **Dépend de** : #3
 
-### #5 — Changement de statut et historique (API) · [feature] · statut : à faire
+### #5 — Changement de statut et historique (API) · [feature] · statut : terminé
 
 - **US liée** : US-03
 - **Contexte** : faire avancer le colis dans la chaîne de statuts.
 - **Critères d'acceptation** :
-  - [ ] Chaque changement est horodaté et enregistré dans l'historique, avec son auteur.
-  - [ ] Passer au statut suivant fonctionne directement ; sauter ou revenir en arrière exige une confirmation explicite.
-  - [ ] Un colis « Livré » n'est plus modifiable.
-  - [ ] Un transitaire ne peut pas modifier le colis d'un autre (test d'isolation).
+  - [x] Chaque changement est horodaté et enregistré dans l'historique, avec son auteur.
+  - [x] Passer au statut suivant fonctionne directement ; sauter ou revenir en arrière exige une confirmation explicite.
+  - [x] Un colis « Livré » n'est plus modifiable.
+  - [x] Un transitaire ne peut pas modifier le colis d'un autre (test d'isolation).
 - **Notes techniques** : `estTransitionNormale` existe déjà dans `packages/shared` ; mise à jour du colis et de l'événement dans une seule transaction.
 - **Dépend de** : #4
 

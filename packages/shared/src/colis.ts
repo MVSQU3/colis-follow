@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LONGUEUR_MAX_NOM } from './auth.js';
-import { MODES } from './statuts.js';
+import { MODES, STATUTS } from './statuts.js';
 import { champTelephone } from './telephone.js';
 
 /** Alphabet du code de suivi : sans 0, O, 1, I ni L, qui se confondent à la lecture. */
@@ -63,3 +63,14 @@ export const schemaModificationIdentifiant = z.object({
 });
 
 export type EntreeModificationIdentifiant = z.infer<typeof schemaModificationIdentifiant>;
+
+/** Changement de statut : `confirmation` est requise pour sauter un statut ou revenir en arrière. */
+export const schemaChangementStatut = z.object({
+  statut: z.enum(STATUTS, { error: 'Le statut est obligatoire et doit faire partie de la chaîne.' }),
+  confirmation: z
+    .boolean({ error: 'La confirmation doit valoir true ou false.' })
+    .optional()
+    .default(false),
+});
+
+export type EntreeChangementStatut = z.infer<typeof schemaChangementStatut>;
