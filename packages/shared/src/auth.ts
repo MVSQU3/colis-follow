@@ -72,3 +72,21 @@ export const schemaConnexion = z.object({
 });
 
 export type EntreeConnexion = z.infer<typeof schemaConnexion>;
+
+/** Longueur maximale acceptée pour un jeton de renouvellement (évite les entrées démesurées). */
+export const LONGUEUR_MAX_JETON = 512;
+
+/**
+ * Corps de `/auth/renouvellement` et `/auth/deconnexion` côté mobile. Le jeton est facultatif :
+ * le web l'envoie dans un cookie httpOnly ; s'il manque des deux côtés, l'API répond 401.
+ */
+export const schemaJetonRenouvellement = z
+  .object({
+    jetonRenouvellement: z
+      .string({ error: 'Le jeton de renouvellement doit être une chaîne.' })
+      .max(LONGUEUR_MAX_JETON, 'Jeton de renouvellement invalide.')
+      .optional(),
+  })
+  .optional();
+
+export type EntreeJetonRenouvellement = z.infer<typeof schemaJetonRenouvellement>;
