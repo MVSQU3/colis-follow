@@ -35,17 +35,18 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : ADR 0006 ; argon2id ; schémas zod dans `packages/shared`. Un transitaire fournit aussi le nom de son entreprise.
 - **Dépend de** : #1
 
-### #3 — Renouvellement, déconnexion, blocage et contrôle des rôles · [feature] · statut : à faire
+### #3 — Renouvellement, déconnexion, blocage et contrôle des rôles · [feature] · statut : terminé
 
 - **US liée** : US-01
 - **Contexte** : sécuriser les sessions et séparer les espaces client et transitaire.
 - **Critères d'acceptation** :
-  - [ ] Le jeton d'accès expire après 15 minutes ; le jeton de renouvellement est rotatif et stocké haché.
-  - [ ] La déconnexion révoque le jeton de renouvellement.
-  - [ ] Après 5 échecs consécutifs, la connexion est bloquée temporairement.
-  - [ ] Un client ne peut pas appeler une route transitaire, et inversement (403).
+  - [x] Le jeton d'accès expire après 15 minutes ; le jeton de renouvellement est rotatif et stocké haché.
+  - [x] La déconnexion révoque le jeton de renouvellement.
+  - [x] Après 5 échecs consécutifs, la connexion est bloquée temporairement.
+  - [x] Un client ne peut pas appeler une route transitaire, et inversement (403).
 - **Notes techniques** : garde de rôle réutilisable par toutes les routes ; cookie httpOnly pour le web. Priorité issue de l'audit de #2 : limiter le débit de `/auth/*` (chaque hachage argon2 coûte ~19 Mio de mémoire) ; purger les jetons de renouvellement expirés.
 - **Dépend de** : #2
+- **Livré** : limite de débit par IP sur `/auth/*` incluse. Reste à faire (avant la production) : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` anciennes (tâche planifiée).
 
 ### #4 — Création de colis (API) · [feature] · statut : à faire
 

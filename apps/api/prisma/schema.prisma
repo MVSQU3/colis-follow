@@ -131,3 +131,12 @@ model RefreshToken {
 
   @@index([userId])
 }
+
+/// Échecs de connexion consécutifs par numéro (normalisé), qu'un compte existe ou non :
+/// le blocage ne révèle donc pas l'existence du numéro (ADR 0006).
+model EchecConnexion {
+  telephone      String    @id
+  echecs         Int       @default(0)
+  bloqueJusquA   DateTime? @db.Timestamptz(3)
+  dernierEchecLe DateTime  @default(now()) @db.Timestamptz(3)
+}

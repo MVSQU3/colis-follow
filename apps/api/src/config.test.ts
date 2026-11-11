@@ -33,3 +33,38 @@ describe('configuration', () => {
     expect(config.JWT_SECRET).toBe(SECRET);
   });
 });
+
+describe('configuration de la limite de débit', () => {
+  it('par défaut : 10 requêtes par minute, aucun proxy de confiance', () => {
+    const config = lireConfig({ DATABASE_URL: DB, JWT_SECRET: SECRET });
+    expect(config.AUTH_LIMITE_PAR_MINUTE).toBe(10);
+    expect(config.TRUST_PROXY).toBe(false);
+  });
+
+  it('lit TRUST_PROXY comme une liste d’IP/CIDR et la limite comme un entier', () => {
+    const config = lireConfig({
+      DATABASE_URL: DB,
+      JWT_SECRET: SECRET,
+      TRUST_PROXY: '172.18.0.0/16, 10.0.0.2,loopback',
+      AUTH_LIMITE_PAR_MINUTE: '20',
+    });
+    expect(config.TRUST_PROXY).toEqual(['172.18.0.0/16', '10.0.0.2', 'loopback']);
+    expect(config.AUTH_LIMITE_PAR_MINUTE).toBe(20);
+  });
+
+  it('TRUST_PROXY vide : aucun proxy de confiance', () => {
+    const config = lireConfig({ DATABASE_URL: DB, JWT_SECRET: SECRET, TRUST_PROXY: '' });
+    expect(config.TRUST_PROXY).toBe(false);
+  });
+
+  it('refuse des valeurs invalides', () => {
+    const base = { DATABASE_URL: DB, JWT_SECRET: SECRET };
+    expect(() => lireConfig({ ...base, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+    // Un nombre de sauts ne vérifie pas qui se connecte : refusé.
+    expect(() => lireConfig({ ...base, TRUST_PROXY: '1' })).toThrow(/TRUST_PROXY/);
+    expect(() => lireConfig({ ...base, TRUST_PROXY: '10.0.0.0/33' })).toThrow(/TRUST_PROXY/);
+    expect(() => lireConfig({ ...base, AUTH_LIMITE_PAR_MINUTE: '0' })).toThrow(
+      /AUTH_LIMITE_PAR_MINUTE/,
+    );
+  });
+});
