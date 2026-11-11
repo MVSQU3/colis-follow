@@ -11,15 +11,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 
 ## M1 — Socle, authentification et gestion des colis (transitaire)
 
-### #1 — Base PostgreSQL, Prisma et modèle initial · [tech] · statut : à faire
+### #1 — Base PostgreSQL, Prisma et modèle initial · [tech] · statut : terminé
 
 - **US liée** : toutes (socle)
 - **Contexte** : toutes les fonctions ont besoin de la base. On pose PostgreSQL en local avec Docker Compose et le modèle de données de l'architecture.
 - **Critères d'acceptation** :
-  - [ ] `docker compose up` démarre PostgreSQL en local ; `DATABASE_URL` documentée dans `.env.example`.
-  - [ ] Le schéma Prisma contient User, Colis, EvenementStatut, ReportDate, ColisLien, RefreshToken (JetonPush et PositionNavire viendront avec M3 et M4).
-  - [ ] Une migration initiale s'applique sur une base vide ; un client Prisma unique est exposé à l'API.
-  - [ ] Les tests d'intégration utilisent une base de test isolée et réinitialisée.
+  - [x] `docker compose up` démarre PostgreSQL en local ; `DATABASE_URL` documentée dans `.env.example`.
+  - [x] Le schéma Prisma contient User, Colis, EvenementStatut, ReportDate, ColisLien, RefreshToken (JetonPush et PositionNavire viendront avec M3 et M4).
+  - [x] Une migration initiale s'applique sur une base vide ; un client Prisma unique est exposé à l'API.
+  - [x] Les tests d'intégration utilisent une base de test isolée et réinitialisée.
 - **Notes techniques** : ADR 0002. Migration validée par l'humain. Téléphone unique ; code de suivi unique ; date prévue initiale séparée de la date courante.
 - **Dépend de** : —
 

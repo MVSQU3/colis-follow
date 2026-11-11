@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'apps/mobile/**',
+      '**/generated/**',
     ],
   },
   js.configs.recommended,
