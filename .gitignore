@@ -24,6 +24,9 @@ Thumbs.db
 *.sqlite
 pgdata/
 
+# Client Prisma généré (pnpm db:generate)
+apps/api/src/generated/
+
 # Mobile natif généré
 android/
 ios/

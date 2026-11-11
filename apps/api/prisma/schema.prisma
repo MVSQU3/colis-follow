@@ -1,0 +1,133 @@
+// Modèle de données — voir docs/ARCHITECTURE.md et ADR 0002.
+// Les enums doivent rester identiques à packages/shared (test : src/db/enums.test.ts).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  TRANSITAIRE
+}
+
+enum Mode {
+  AERIEN
+  MARITIME
+}
+
+enum Statut {
+  RECU_EN_CHINE
+  EXPEDIE
+  EN_TRANSIT
+  ARRIVE_PORT_AEROPORT
+  DEDOUANE
+  PRET_A_RETIRER
+  LIVRE
+}
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  role           Role
+  nom            String
+  /// Format international (+225…), normalisé avant stockage.
+  telephone      String   @unique
+  motDePasseHash String
+  /// Transitaire uniquement.
+  nomEntreprise  String?
+  creeLe         DateTime @default(now()) @db.Timestamptz(3)
+
+  colis         Colis[]           @relation("ColisTransitaire")
+  liens         ColisLien[]
+  evenements    EvenementStatut[]
+  reports       ReportDate[]
+  refreshTokens RefreshToken[]
+}
+
+model Colis {
+  id                   String    @id @default(uuid()) @db.Uuid
+  codeSuivi            String    @unique
+  transitaireId        String    @db.Uuid
+  nomClient            String
+  /// Format international, normalisé avant stockage.
+  telephoneClient      String
+  mode                 Mode
+  /// Maritime : MMSI, IMO ou nom du navire. Aérien : numéro de vol.
+  identifiantTransport String?
+  /// Figée à la création, ne change jamais.
+  datePrevueInitiale   DateTime  @db.Date
+  /// Tout changement crée un ReportDate.
+  datePrevueCourante   DateTime  @db.Date
+  statut               Statut    @default(RECU_EN_CHINE)
+  retardNotifieLe      DateTime? @db.Timestamptz(3)
+  livreLe              DateTime? @db.Timestamptz(3)
+  creeLe               DateTime  @default(now()) @db.Timestamptz(3)
+  misAJourLe           DateTime  @updatedAt @db.Timestamptz(3)
+
+  transitaire User              @relation("ColisTransitaire", fields: [transitaireId], references: [id], onDelete: Restrict)
+  evenements  EvenementStatut[]
+  reports     ReportDate[]
+  lien        ColisLien?
+
+  @@index([transitaireId])
+}
+
+model EvenementStatut {
+  id       String   @id @default(uuid()) @db.Uuid
+  colisId  String   @db.Uuid
+  statut   Statut
+  date     DateTime @default(now()) @db.Timestamptz(3)
+  auteurId String   @db.Uuid
+
+  colis  Colis @relation(fields: [colisId], references: [id], onDelete: Cascade)
+  auteur User  @relation(fields: [auteurId], references: [id], onDelete: Restrict)
+
+  @@index([colisId, date])
+}
+
+model ReportDate {
+  id           String   @id @default(uuid()) @db.Uuid
+  colisId      String   @db.Uuid
+  ancienneDate DateTime @db.Date
+  nouvelleDate DateTime @db.Date
+  raison       String
+  date         DateTime @default(now()) @db.Timestamptz(3)
+  auteurId     String   @db.Uuid
+
+  colis  Colis @relation(fields: [colisId], references: [id], onDelete: Cascade)
+  auteur User  @relation(fields: [auteurId], references: [id], onDelete: Restrict)
+
+  @@index([colisId, date])
+}
+
+model ColisLien {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// Un colis a au plus un client rattaché.
+  colisId    String   @unique @db.Uuid
+  clientId   String   @db.Uuid
+  rattacheLe DateTime @default(now()) @db.Timestamptz(3)
+
+  colis  Colis @relation(fields: [colisId], references: [id], onDelete: Cascade)
+  client User  @relation(fields: [clientId], references: [id], onDelete: Restrict)
+
+  @@index([clientId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  /// Empreinte (hachage) du jeton, jamais le jeton en clair.
+  empreinte String    @unique
+  expireLe  DateTime  @db.Timestamptz(3)
+  revoqueLe DateTime? @db.Timestamptz(3)
+  creeLe    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
