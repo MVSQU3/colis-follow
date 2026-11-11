@@ -28,7 +28,11 @@ Un seul processus API (monolithe modulaire) contient : les routes, le worker AIS
 | Notifications | Expo Push (pas de SMS ni WhatsApp) | — |
 
 ## Modules (apps/api)
-- `auth` : inscription (`POST /auth/inscription`), connexion (`POST /auth/connexion`) ; jeton d'accès JWT HS256 de 15 min, jeton de renouvellement de 30 jours stocké haché (SHA-256) ; refresh, déconnexion, limitation des tentatives. Erreurs au format `{ message, champs? }`.
+- `auth` : inscription (`POST /auth/inscription`), connexion (`POST /auth/connexion`), renouvellement (`POST /auth/renouvellement`), déconnexion (`POST /auth/deconnexion`, idempotente, 204). Erreurs au format `{ message, champs? }`.
+  - Jeton d'accès JWT HS256 de 15 min (`sub`, `role`) ; jeton de renouvellement de 30 jours stocké haché (SHA-256), **rotatif** : chaque renouvellement révoque l'ancien. Rejeu d'un jeton déjà révoqué → toutes les sessions de l'utilisateur sont révoquées (401). Conséquence : deux renouvellements simultanés du même jeton sont traités comme un rejeu ; **les clients doivent sérialiser leurs renouvellements** (web : une promesse partagée ou `navigator.locks` entre onglets ; mobile : une file unique).
+  - Blocage : 5 échecs consécutifs → 429 pendant 15 min, même avec le bon mot de passe. Compteur par numéro normalisé (table `EchecConnexion`), y compris pour un numéro inconnu, afin de ne pas révéler l'existence d'un compte. La tentative est réservée de façon atomique avant la vérification argon2, si bien que des requêtes parallèles ne dépassent pas 5 essais par fenêtre. Une connexion réussie remet le compteur à zéro.
+  - Web (en-tête `X-Client: web`) : le jeton de renouvellement est placé dans un cookie `jetonRenouvellement` httpOnly, `SameSite=Strict`, `Path=/auth`, `Secure` en production, et retiré du corps ; renouvellement et déconnexion lisent ce cookie. L'en-tête personnalisé impose un preflight CORS (protection CSRF). Mobile (sans l'en-tête) : jeton dans le corps, stocké dans SecureStore.
+- **Espaces et garde de rôle** : `exigerRole(role)` (`apps/api/src/auth/garde.ts`) vérifie le jeton d'accès (401) puis le rôle (403). Elle est posée en hook sur tout l'espace `/transitaire/*` ou `/client/*` (`apps/api/src/espaces.ts`) : toute nouvelle route d'un espace est protégée d'office. Route actuelle : `GET /<espace>/moi` (profil).
 - `colis` : création, liste, détail, changement de statut, report de date, code de suivi.
 - `rattachement` : lier un colis à un client par code, compter les colis par téléphone.
 - `notifications` : enregistrement des jetons push, envoi via Expo Push.
@@ -56,6 +60,7 @@ Entités principales :
 - **ColisLien** : colis (unique), client, date de rattachement.
 - **JetonPush** : utilisateur, jeton Expo, plateforme.
 - **RefreshToken** : utilisateur, empreinte, expiration, révocation.
+- **EchecConnexion** : téléphone normalisé, nombre d'échecs consécutifs, blocage jusqu'à, dernier échec.
 - **PositionNavire** : mmsi, latitude, longitude, vitesse, cap, date du message.
 
 Invariants :

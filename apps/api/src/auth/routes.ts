@@ -6,7 +6,7 @@ import {
 } from '@colis-follow/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { ErreurHttp, valider } from '../erreurs.js';
-import { effacerEchecs, enregistrerEchec, verifierNonBloque } from './blocage.js';
+import { effacerEchecs, enregistrerEchec, reserverTentative } from './blocage.js';
 import {
   DUREE_JETON_RENOUVELLEMENT_MS,
   emettreJetons,
@@ -59,10 +59,12 @@ function repondreAvecJetons<T extends Jetons>(
   return sansJeton;
 }
 
-/** Jeton de renouvellement présenté : cookie (web) ou corps (mobile). */
+/** Jeton de renouvellement présenté : cookie (web) ou corps (mobile), validé par zod. */
 function lireJetonRenouvellement(requete: FastifyRequest): string | undefined {
-  if (estWeb(requete)) return requete.cookies[COOKIE_RENOUVELLEMENT] || undefined;
-  return valider(schemaJetonRenouvellement, requete.body)?.jetonRenouvellement || undefined;
+  const entree = estWeb(requete)
+    ? { jetonRenouvellement: requete.cookies[COOKIE_RENOUVELLEMENT] }
+    : requete.body;
+  return valider(schemaJetonRenouvellement, entree)?.jetonRenouvellement || undefined;
 }
 
 function estViolationUnicite(erreur: unknown): boolean {
@@ -107,7 +109,7 @@ export async function routesAuth(
   app.post('/auth/connexion', async (requete, reponse) => {
     const entree = valider(schemaConnexion, requete.body);
     // Bloqué : refus même avec le bon mot de passe, que le numéro existe ou non.
-    await verifierNonBloque(prisma, entree.telephone);
+    const tentative = await reserverTentative(prisma, entree.telephone);
 
     const trouve = await prisma.user.findUnique({
       where: { telephone: entree.telephone },
@@ -117,12 +119,12 @@ export async function routesAuth(
     // Même réponse (et même coût) que le numéro existe ou non.
     if (!trouve) {
       await verificationFactice(entree.motDePasse);
-      await enregistrerEchec(prisma, entree.telephone);
+      await enregistrerEchec(prisma, entree.telephone, tentative);
       throw new ErreurHttp(401, MESSAGE_CONNEXION_ECHOUEE);
     }
     const { motDePasseHash, ...utilisateur } = trouve;
     if (!(await verifierMotDePasse(motDePasseHash, entree.motDePasse))) {
-      await enregistrerEchec(prisma, entree.telephone);
+      await enregistrerEchec(prisma, entree.telephone, tentative);
       throw new ErreurHttp(401, MESSAGE_CONNEXION_ECHOUEE);
     }
 

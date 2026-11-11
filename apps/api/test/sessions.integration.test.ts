@@ -400,3 +400,69 @@ describe('cookie web (X-Client: web)', () => {
     expect(cookieRenouvellement(res)).toBeUndefined();
   });
 });
+
+describe('concurrence et cas limites (review et audit de sécurité)', () => {
+  const mauvais = { telephone: TEL_SAISI, motDePasse: 'mauvais-mot-de-passe' };
+
+  it('10 connexions fausses en parallèle : au plus 5 évaluées (401), les autres 429, puis bloqué', async () => {
+    await inscrire(client);
+    const reponses = await Promise.all(Array.from({ length: 10 }, () => connecter(mauvais)));
+    const statuts = reponses.map((r) => r.statusCode);
+    expect(statuts.filter((s) => s === 401).length).toBeLessThanOrEqual(5);
+    expect(statuts.every((s) => s === 401 || s === 429)).toBe(true);
+    expect((await connecter({ telephone: TEL_SAISI, motDePasse: MOT_DE_PASSE })).statusCode).toBe(
+      429,
+    );
+  });
+
+  it('une tentative pendant le blocage ne prolonge pas le blocage', async () => {
+    await inscrire(client);
+    for (let i = 0; i < 5; i++) await connecter(mauvais);
+    const avant = await prisma.echecConnexion.findUniqueOrThrow({
+      where: { telephone: TEL_NORMALISE },
+    });
+    expect((await connecter(mauvais)).statusCode).toBe(429);
+    const apres = await prisma.echecConnexion.findUniqueOrThrow({
+      where: { telephone: TEL_NORMALISE },
+    });
+    expect(apres.bloqueJusquA).toEqual(avant.bloqueJusquA);
+    expect(apres.echecs).toBe(avant.echecs);
+  });
+
+  it('web : un jeton envoyé dans le corps sans cookie est ignoré (401)', async () => {
+    const s = await creerClientConnecte();
+    const res = await renouveler({ jetonRenouvellement: s.jetonRenouvellement }, WEB);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('web : cookie démesuré refusé sans erreur serveur', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/renouvellement',
+      headers: { ...WEB, cookie: `jetonRenouvellement=${'a'.repeat(600)}` },
+    });
+    expect([400, 401]).toContain(res.statusCode);
+  });
+
+  it('deux renouvellements simultanés du même jeton : un seul réussit (comportement accepté)', async () => {
+    const s = await creerClientConnecte();
+    const [a, b] = await Promise.all([
+      renouveler({ jetonRenouvellement: s.jetonRenouvellement }),
+      renouveler({ jetonRenouvellement: s.jetonRenouvellement }),
+    ]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 401]);
+  });
+
+  it('rejeu d’un jeton révoqué puis expiré : toutes les sessions sont révoquées', async () => {
+    const s = await creerClientConnecte();
+    const rotation = (await renouveler({ jetonRenouvellement: s.jetonRenouvellement })).json();
+    await prisma.refreshToken.update({
+      where: { empreinte: sha256(s.jetonRenouvellement) },
+      data: { expireLe: new Date(Date.now() - 1000) },
+    });
+    expect((await renouveler({ jetonRenouvellement: s.jetonRenouvellement })).statusCode).toBe(401);
+    expect(
+      (await renouveler({ jetonRenouvellement: rotation.jetonRenouvellement })).statusCode,
+    ).toBe(401);
+  });
+});

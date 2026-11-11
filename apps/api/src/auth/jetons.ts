@@ -64,9 +64,28 @@ export async function renouvelerJetons(
   return prisma.$transaction(async (tx) => {
     const ligne = await tx.refreshToken.findUnique({
       where: { empreinte: empreinteJeton(jetonRenouvellement) },
-      select: { id: true, userId: true, expireLe: true, user: { select: champsPublics } },
+      select: {
+        id: true,
+        userId: true,
+        expireLe: true,
+        revoqueLe: true,
+        user: { select: champsPublics },
+      },
     });
-    if (!ligne || ligne.expireLe <= maintenant) return null;
+    if (!ligne) return null;
+
+    const revoquerToutesLesSessions = () =>
+      tx.refreshToken.updateMany({
+        where: { userId: ligne.userId, revoqueLe: null },
+        data: { revoqueLe: maintenant },
+      });
+
+    // Rejeu (même d'un jeton expiré depuis) : vol probable, toutes les sessions tombent.
+    if (ligne.revoqueLe) {
+      await revoquerToutesLesSessions();
+      return null;
+    }
+    if (ligne.expireLe <= maintenant) return null;
 
     // Révocation conditionnelle : un seul appel peut consommer le jeton, même en parallèle.
     const { count } = await tx.refreshToken.updateMany({
@@ -74,10 +93,7 @@ export async function renouvelerJetons(
       data: { revoqueLe: maintenant },
     });
     if (count !== 1) {
-      await tx.refreshToken.updateMany({
-        where: { userId: ligne.userId, revoqueLe: null },
-        data: { revoqueLe: maintenant },
-      });
+      await revoquerToutesLesSessions();
       return null;
     }
 
