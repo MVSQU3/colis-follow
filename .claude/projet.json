@@ -1,0 +1,21 @@
+{
+  "_aide": "Politique du plugin « projet » pour ce dépôt. Voir /projet:feature étape 7.",
+  "fusion": {
+    "auto": true,
+    "strategie": "squash",
+    "supprimerBranche": true,
+    "exigerCI": true,
+    "confirmerSi": [
+      "migration destructive (suppression de table ou de colonne)",
+      "configuration de production ou de déploiement",
+      "modification d'une zone cryptographique (docs/crypto/crypto.config.json)"
+    ]
+  },
+  "modeles": {
+    "_aide": "Profil des modèles IA des sous-agents. Voir /projet:modeles.",
+    "profil": "equilibre",
+    "surcharges": {},
+    "auto": false,
+    "journal": false
+  }
+}

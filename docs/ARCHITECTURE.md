@@ -1,0 +1,101 @@
+# Architecture — colis-follow
+
+## Vue d'ensemble
+```mermaid
+flowchart LR
+  M[App mobile Expo - client] -->|HTTPS + JWT| A[API Fastify]
+  W[App web React - transitaire] -->|HTTPS + JWT| A
+  A --> DB[(PostgreSQL)]
+  A -->|worker WebSocket, filtre MMSI| AIS[AISstream]
+  A -->|push| EXPO[Expo Push Service]
+  EXPO --> M
+  CRON[Tâche planifiée : détection des retards] --> A
+```
+Un seul processus API (monolithe modulaire) contient : les routes, le worker AISstream et la tâche planifiée de détection des retards.
+
+## Stack
+| Couche | Choix | ADR |
+|---|---|---|
+| Monorepo | pnpm workspaces : `apps/api`, `apps/web`, `apps/mobile`, `packages/shared` | 0001 |
+| API | Node.js, Fastify, TypeScript, validation zod | 0001 |
+| Web transitaire | React + Vite (page unique) | 0001 |
+| Mobile client | Expo (React Native), Android + iOS | 0001 |
+| Base | PostgreSQL + Prisma | 0002 |
+| Rattachement colis | code de suivi requis | 0003 |
+| Positions | AISstream (maritime uniquement en v1) | 0004 |
+| Hébergement | API + base sur VPS (Docker Compose + Caddy) ; web statique possible sur Vercel | 0005 |
+| Auth | JWT 15 min + refresh rotatif, argon2id | 0006 |
+| Notifications | Expo Push (pas de SMS ni WhatsApp) | — |
+
+## Modules (apps/api)
+- `auth` : inscription, connexion, refresh, déconnexion, limitation des tentatives.
+- `colis` : création, liste, détail, changement de statut, report de date, code de suivi.
+- `rattachement` : lier un colis à un client par code, compter les colis par téléphone.
+- `notifications` : enregistrement des jetons push, envoi via Expo Push.
+- `retards` : tâche planifiée (toutes les 15 min) qui détecte les nouveaux retards et notifie une seule fois.
+- `positions` : worker AISstream, stockage de la dernière position, lecture par l'API. Interface isolée pour changer de fournisseur.
+- `shared` (package) : statuts, schémas zod, types.
+
+## Modèle de données
+```mermaid
+erDiagram
+  USER ||--o{ COLIS : "crée (transitaire)"
+  USER ||--o| COLIS_LIEN : "rattache (client)"
+  COLIS ||--o| COLIS_LIEN : ""
+  COLIS ||--o{ EVENEMENT_STATUT : ""
+  COLIS ||--o{ REPORT_DATE : ""
+  USER ||--o{ JETON_PUSH : ""
+  USER ||--o{ REFRESH_TOKEN : ""
+  COLIS }o--o| POSITION_NAVIRE : "via mmsi"
+```
+Entités principales :
+- **User** : id, rôle (CLIENT | TRANSITAIRE), nom, téléphone (unique, format international), mot de passe haché, nom d'entreprise (transitaire).
+- **Colis** : id, code de suivi (unique), transitaire, nom client, téléphone client, mode (AERIEN | MARITIME), identifiant du navire (maritime : MMSI, IMO ou nom, texte libre) ou numéro de vol (aérien) ; la carte n'est proposée que si l'identifiant est un MMSI valide à 9 chiffres, date prévue initiale (figée), date prévue courante, statut courant, retardNotifieLe, livreLe.
+- **EvenementStatut** : colis, statut, date, auteur.
+- **ReportDate** : colis, ancienne date, nouvelle date, raison, date, auteur.
+- **ColisLien** : colis (unique), client, date de rattachement.
+- **JetonPush** : utilisateur, jeton Expo, plateforme.
+- **RefreshToken** : utilisateur, empreinte, expiration, révocation.
+- **PositionNavire** : mmsi, latitude, longitude, vitesse, cap, date du message.
+
+Invariants :
+- La date prévue initiale ne change jamais ; tout changement de la date courante crée un ReportDate avec raison.
+- Un colis a au plus un client rattaché ; un colis « Livré » n'est plus modifiable.
+- Le téléphone est normalisé avant stockage et comparaison.
+- Un transitaire n'accède qu'aux colis dont il est propriétaire ; un client qu'aux colis qu'il a rattachés.
+
+## Flux critiques
+**Rattachement (ADR 0003)** : le client saisit un code → l'API cherche le colis (essais limités) → si le colis n'a pas encore de client, crée le lien et renvoie le colis ; sinon répond « code invalide ou déjà utilisé » (même message qu'un code inconnu, pour ne rien révéler).
+
+**Changement de statut / report** : le transitaire appelle l'API → transaction (mise à jour du colis + événement) → envoi push au client rattaché, hors transaction. Un échec d'envoi n'annule jamais le changement ; il est journalisé.
+
+**Détection des retards** : toutes les 15 minutes, sélectionner les colis non livrés dont la date courante est dépassée et `retardNotifieLe` est vide → notifier → renseigner `retardNotifieLe`. Un report de date vers le futur remet `retardNotifieLe` à vide.
+
+**Position maritime** : le worker ouvre une connexion AISstream avec la liste des MMSI des colis maritimes actifs (rafraîchie quand la liste change), enregistre la dernière position par MMSI. L'API renvoie la position avec son horodatage ; si elle est absente ou trop ancienne, le client affiche « Position indisponible ». Reconnexion automatique avec attente progressive.
+
+**Réseau faible (mobile)** : la liste et le détail sont mis en cache localement après chaque réponse réussie ; hors connexion, affichage du cache avec l'heure de dernière mise à jour, sans actions d'écriture.
+
+## Sécurité
+- Authentification : ADR 0006. Chaque route vérifie le rôle puis la propriété de la ressource (autorisation par objet).
+- Isolation : toute requête de colis est filtrée par transitaire ou par lien client dans la couche d'accès aux données, pas seulement dans les routes.
+- Codes de suivi générés avec un générateur cryptographique, alphabet sans caractères ambigus, ≥ 8 caractères.
+- Limitation de débit sur la connexion, l'inscription et la saisie de code.
+- Réponses d'erreur génériques (pas de fuite sur l'existence d'un numéro ou d'un code).
+- Secrets (clé AISstream, clés JWT) uniquement en variables d'environnement ; `.env.example` sans valeurs.
+- Données personnelles minimales : nom et téléphone. Seul le n° MMSI est envoyé à AISstream.
+- CORS limité à l'origine de l'app web ; HTTPS obligatoire.
+
+## Stratégie de tests
+- **Unitaires** (Vitest) : règles métier (retard, report de date, chaîne de statuts, normalisation du téléphone, génération du code).
+- **Intégration API** (Vitest + `fastify.inject` + PostgreSQL de test) : chaque critère d'acceptation du PRD ; **tests d'isolation** obligatoires (un transitaire / un client ne voit jamais les données d'un autre).
+- **Worker AIS** : testé avec une source simulée ; aucun appel réel en test.
+- **Web** : composants clés (Vitest + Testing Library) ; e2e Playwright sur les parcours créer colis → changer statut → report.
+- **Mobile** : tests de composants et de la logique de cache ; vérification manuelle sur appareil pour les notifications push.
+- **CI** : lint, typecheck, tests et build à chaque PR.
+
+## Déploiement et environnements
+- **dev** : Docker Compose local (PostgreSQL), API et web en mode développement, mobile via Expo Go ou client de développement.
+- **staging** : même composition que la production sur le VPS (ou un second conteneur), données factices.
+- **prod** : VPS, Docker Compose (API, PostgreSQL, Caddy en HTTPS), sauvegarde quotidienne de la base conservée hors du serveur, journaux de l'API.
+- **CI/CD** : GitHub Actions (tests, build), déploiement validé par l'humain (règle d'or n° 9).
+- **Mobile** : builds EAS ; mises à jour de l'API compatibles avec les anciennes versions de l'app.

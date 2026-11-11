@@ -1,0 +1,32 @@
+# Dépendances et builds
+node_modules/
+dist/
+build/
+.expo/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Outils et systèmes
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+
+# Données locales
+*.sqlite
+pgdata/
+
+# Mobile natif généré
+android/
+ios/
+
+# Fichiers locaux de Claude
+.claude/settings.local.json
