@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALPHABET_CODE_SUIVI,
   LONGUEUR_CODE_SUIVI,
+  schemaChangementStatut,
   schemaCreationColis,
   schemaModificationIdentifiant,
 } from './colis.js';
@@ -172,4 +173,37 @@ describe('schéma de modification de l’identifiant', () => {
       }
     },
   );
+});
+
+describe('schemaChangementStatut', () => {
+  it('accepte un statut valide et met la confirmation à faux par défaut', () => {
+    const r = schemaChangementStatut.safeParse({ statut: 'EXPEDIE' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toEqual({ statut: 'EXPEDIE', confirmation: false });
+  });
+
+  it('conserve une confirmation explicite', () => {
+    const r = schemaChangementStatut.safeParse({ statut: 'EXPEDIE', confirmation: true });
+    expect(r.success && r.data.confirmation).toBe(true);
+  });
+
+  it('refuse un statut inconnu avec un message en français sur le champ statut', () => {
+    const r = schemaChangementStatut.safeParse({ statut: 'INCONNU' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('statut');
+    const message = r.error?.issues[0]?.message ?? '';
+    expect(message).not.toMatch(/Invalid/i);
+  });
+
+  it('refuse un statut absent', () => {
+    const r = schemaChangementStatut.safeParse({});
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('statut');
+  });
+
+  it('refuse une confirmation non booléenne', () => {
+    const r = schemaChangementStatut.safeParse({ statut: 'EXPEDIE', confirmation: 'oui' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('confirmation');
+  });
 });
