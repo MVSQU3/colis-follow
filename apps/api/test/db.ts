@@ -11,5 +11,5 @@ export async function reinitialiserBase(): Promise<void> {
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   if (tables.length === 0) return;
   const liste = tables.map((t) => `"public"."${t.tablename.replace(/"/g, '""')}"`).join(', ');
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${liste} RESTART IDENTITY CASCADE`);
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${liste} CASCADE`);
 }
