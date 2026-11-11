@@ -95,3 +95,45 @@ describe('schéma de connexion', () => {
     expect(chemins(r)).toContain('motDePasse');
   });
 });
+
+describe('longueurs maximales (revue de sécurité)', () => {
+  it('refuse un nom de plus de 100 caractères', () => {
+    const r = schemaInscription.safeParse({ ...client, nom: 'a'.repeat(101) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('nom');
+  });
+
+  it('refuse un nom d’entreprise de plus de 100 caractères', () => {
+    const r = schemaInscription.safeParse({
+      ...client,
+      role: 'TRANSITAIRE',
+      nomEntreprise: 'a'.repeat(101),
+    });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('nomEntreprise');
+  });
+
+  it('refuse un mot de passe de plus de 128 caractères à l’inscription et à la connexion', () => {
+    const long = 'a'.repeat(129);
+    expect(chemins(schemaInscription.safeParse({ ...client, motDePasse: long }))).toContain(
+      'motDePasse',
+    );
+    expect(
+      chemins(schemaConnexion.safeParse({ telephone: '0712345678', motDePasse: long })),
+    ).toContain('motDePasse');
+  });
+
+  it('accepte un mot de passe de 128 caractères', () => {
+    expect(schemaInscription.safeParse({ ...client, motDePasse: 'a'.repeat(128) }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('nom d’entreprise envoyé par un client', () => {
+  it('est ignoré', () => {
+    const r = schemaInscription.safeParse({ ...client, nomEntreprise: 'Fret Express' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.nomEntreprise).toBeUndefined();
+  });
+});

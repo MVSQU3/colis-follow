@@ -17,3 +17,9 @@ describe('normalisation des numéros de téléphone', () => {
     expect(normaliserTelephone(saisie)).toBeNull();
   });
 });
+
+describe('saisie entourée de texte', () => {
+  it('refuse un numéro noyé dans du texte', () => {
+    expect(normaliserTelephone('abc 0712345678 xyz')).toBeNull();
+  });
+});

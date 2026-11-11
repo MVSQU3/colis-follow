@@ -210,3 +210,22 @@ describe('critère 4 : connexion', () => {
     );
   });
 });
+
+describe('nom d’entreprise envoyé par un client (revue)', () => {
+  it('est ignoré : 201 et nomEntreprise null en réponse et en base', async () => {
+    const res = await inscrire({ ...clientValide, nomEntreprise: 'Fret Express' });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().utilisateur.nomEntreprise).toBeNull();
+    const user = await prisma.user.findFirstOrThrow();
+    expect(user.nomEntreprise).toBeNull();
+  });
+});
+
+describe('longueurs maximales (revue de sécurité)', () => {
+  it('refuse un nom de plus de 100 caractères sans créer de compte', async () => {
+    const res = await inscrire({ ...clientValide, nom: 'a'.repeat(101) });
+    expect(res.statusCode).toBe(400);
+    expect(typeof res.json().champs.nom).toBe('string');
+    expect(await prisma.user.count()).toBe(0);
+  });
+});
