@@ -75,11 +75,15 @@ function estViolationUnicite(erreur: unknown): boolean {
 
 export async function routesAuth(
   app: FastifyInstance,
-  { prisma }: { prisma: PrismaClient },
+  { prisma, limiteParMinute }: { prisma: PrismaClient; limiteParMinute: number },
 ): Promise<void> {
   await preparerVerificationFactice();
 
-  app.post('/auth/inscription', async (requete, reponse) => {
+  // Limite par IP et par route, vérifiée avant la lecture du corps : protège du
+  // « password spraying » et du coût d'argon2 (~19 Mio par hachage).
+  const limite = { config: { rateLimit: { max: limiteParMinute, timeWindow: '1 minute' } } };
+
+  app.post('/auth/inscription', limite, async (requete, reponse) => {
     const entree = valider(schemaInscription, requete.body);
     const motDePasseHash = await hacherMotDePasse(entree.motDePasse);
 
@@ -106,7 +110,7 @@ export async function routesAuth(
     return reponse.status(201).send(repondreAvecJetons(requete, reponse, resultat));
   });
 
-  app.post('/auth/connexion', async (requete, reponse) => {
+  app.post('/auth/connexion', limite, async (requete, reponse) => {
     const entree = valider(schemaConnexion, requete.body);
     // Bloqué : refus même avec le bon mot de passe, que le numéro existe ou non.
     const tentative = await reserverTentative(prisma, entree.telephone);
@@ -133,7 +137,7 @@ export async function routesAuth(
     return repondreAvecJetons(requete, reponse, { utilisateur, ...jetons });
   });
 
-  app.post('/auth/renouvellement', async (requete, reponse) => {
+  app.post('/auth/renouvellement', limite, async (requete, reponse) => {
     const jeton = lireJetonRenouvellement(requete);
     const resultat = jeton ? await renouvelerJetons(app, prisma, jeton) : null;
     if (!resultat) throw new ErreurHttp(401, MESSAGE_SESSION_INVALIDE);
@@ -141,7 +145,7 @@ export async function routesAuth(
   });
 
   // Idempotente et muette : 204 même pour un jeton inconnu ou déjà révoqué.
-  app.post('/auth/deconnexion', async (requete, reponse) => {
+  app.post('/auth/deconnexion', limite, async (requete, reponse) => {
     const jeton = lireJetonRenouvellement(requete);
     if (jeton) await revoquerJeton(prisma, jeton);
     if (estWeb(requete)) reponse.clearCookie(COOKIE_RENOUVELLEMENT, OPTIONS_COOKIE);

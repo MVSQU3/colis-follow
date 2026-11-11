@@ -3,3 +3,6 @@ import { urlBaseDeTest } from './base-de-test.js';
 // Avant tout import du client Prisma : les tests n'utilisent que la base de test.
 process.env.DATABASE_URL = urlBaseDeTest();
 process.env.JWT_SECRET = 'secret-de-test-integration-32-caracteres-minimum';
+// Limite par IP relevée : toutes les requêtes des tests viennent de 127.0.0.1.
+// Le test dédié (test/limite-debit.integration.test.ts) fixe sa propre limite.
+process.env.AUTH_LIMITE_PAR_MINUTE ??= '100000';

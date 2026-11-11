@@ -33,3 +33,30 @@ describe('configuration', () => {
     expect(config.JWT_SECRET).toBe(SECRET);
   });
 });
+
+describe('configuration de la limite de débit', () => {
+  it('par défaut : 10 requêtes par minute, aucun proxy de confiance', () => {
+    const config = lireConfig({ DATABASE_URL: DB, JWT_SECRET: SECRET });
+    expect(config.AUTH_LIMITE_PAR_MINUTE).toBe(10);
+    expect(config.TRUST_PROXY).toBe(false);
+  });
+
+  it('lit TRUST_PROXY comme un nombre de proxys et la limite comme un entier', () => {
+    const config = lireConfig({
+      DATABASE_URL: DB,
+      JWT_SECRET: SECRET,
+      TRUST_PROXY: '1',
+      AUTH_LIMITE_PAR_MINUTE: '20',
+    });
+    expect(config.TRUST_PROXY).toBe(1);
+    expect(config.AUTH_LIMITE_PAR_MINUTE).toBe(20);
+  });
+
+  it('refuse des valeurs invalides', () => {
+    const base = { DATABASE_URL: DB, JWT_SECRET: SECRET };
+    expect(() => lireConfig({ ...base, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+    expect(() => lireConfig({ ...base, AUTH_LIMITE_PAR_MINUTE: '0' })).toThrow(
+      /AUTH_LIMITE_PAR_MINUTE/,
+    );
+  });
+});
