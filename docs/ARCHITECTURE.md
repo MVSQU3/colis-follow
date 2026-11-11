@@ -18,8 +18,8 @@ Un seul processus API (monolithe modulaire) contient : les routes, le worker AIS
 |---|---|---|
 | Monorepo | pnpm workspaces : `apps/api`, `apps/web`, `apps/mobile`, `packages/shared` | 0001 |
 | API | Node.js, Fastify, TypeScript, validation zod | 0001 |
-| Web transitaire | React + Vite (page unique) | 0001 |
-| Mobile client | Expo (React Native), Android + iOS | 0001 |
+| Web transitaire | React + Vite (page unique) ; interface : kit `ui-kit-react` (MUI 6, Material 3) | 0001, 0007 |
+| Mobile client | Expo (React Native), Android + iOS ; interface : kit `ui-kit-react-native` (Paper, Expo Router) | 0001, 0007 |
 | Base | PostgreSQL + Prisma | 0002 |
 | Rattachement colis | code de suivi requis | 0003 |
 | Positions | AISstream (maritime uniquement en v1) | 0004 |

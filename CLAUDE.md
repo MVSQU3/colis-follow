@@ -28,6 +28,7 @@ Suivi de colis Chine → Afrique de l'Ouest (aérien et maritime) : app mobile p
 - Toute entrée API est validée par un schéma zod de `packages/shared`.
 - Notification push : un échec d'envoi n'annule jamais un changement de statut.
 - La clé AISstream reste côté API ; les apps ne l'appellent jamais. Carte seulement si l'identifiant du navire est un MMSI à 9 chiffres (aérien : pas de carte en v1).
+- Interface : composants et jetons des kits `ui-kit-react` (web, MUI) et `ui-kit-react-native` (mobile, Paper), aucune couleur en dur (ADR 0007).
 - Aucun montant, aucun paiement en v1. Interface en français.
 - Secrets uniquement en variables d'environnement ; `.env.example` sans valeurs.
 
