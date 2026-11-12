@@ -160,6 +160,66 @@ export async function changerStatut(
   });
 }
 
+export type ResultatReportDate =
+  | { type: 'ok'; colis: Awaited<ReturnType<typeof creerColis>> }
+  | { type: 'introuvable' }
+  | { type: 'livre' }
+  | { type: 'identique' }
+  | { type: 'conflit' };
+
+/**
+ * Reporte (ou avance) la date prévue courante d'un colis du transitaire et trace le report,
+ * dans une transaction. La date initiale n'est jamais modifiée. Un colis livré est figé.
+ */
+export async function reporterDate(
+  prisma: PrismaClient,
+  transitaireId: string,
+  colisId: string,
+  nouvelleDate: string,
+  raison: string,
+): Promise<ResultatReportDate> {
+  const nouvelle = versDate(nouvelleDate);
+  return prisma.$transaction(async (tx) => {
+    const actuel = await tx.colis.findFirst({
+      where: { id: colisId, transitaireId },
+      select: { statut: true, datePrevueCourante: true },
+    });
+    if (!actuel) return { type: 'introuvable' };
+    if (actuel.statut === 'LIVRE') return { type: 'livre' };
+    if (actuel.datePrevueCourante.getTime() === nouvelle.getTime()) return { type: 'identique' };
+
+    // Mise à jour conditionnée sur la date lue : un report concurrent fait échouer celui-ci,
+    // ce qui garantit une « ancienne date » exacte dans le ReportDate.
+    const { count } = await tx.colis.updateMany({
+      where: {
+        id: colisId,
+        transitaireId,
+        statut: { not: 'LIVRE' },
+        datePrevueCourante: actuel.datePrevueCourante,
+      },
+      // La nouvelle date n'est jamais passée (contrôlé par la route) : le marqueur de
+      // notification de retard est remis à vide.
+      data: { datePrevueCourante: nouvelle, retardNotifieLe: null },
+    });
+    if (count === 0) return { type: 'conflit' };
+
+    await tx.reportDate.create({
+      data: {
+        colisId,
+        ancienneDate: actuel.datePrevueCourante,
+        nouvelleDate: nouvelle,
+        raison,
+        auteurId: transitaireId,
+      },
+    });
+    const colis = await tx.colis.findFirstOrThrow({
+      where: { id: colisId, transitaireId },
+      select: champsColis,
+    });
+    return { type: 'ok', colis };
+  });
+}
+
 /** Historique des statuts d'un colis du transitaire, du plus ancien au plus récent ; null si introuvable. */
 export async function historiqueColis(
   prisma: PrismaClient,

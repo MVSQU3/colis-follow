@@ -66,7 +66,9 @@ export type EntreeModificationIdentifiant = z.infer<typeof schemaModificationIde
 
 /** Changement de statut : `confirmation` est requise pour sauter un statut ou revenir en arrière. */
 export const schemaChangementStatut = z.object({
-  statut: z.enum(STATUTS, { error: 'Le statut est obligatoire et doit faire partie de la chaîne.' }),
+  statut: z.enum(STATUTS, {
+    error: 'Le statut est obligatoire et doit faire partie de la chaîne.',
+  }),
   confirmation: z
     .boolean({ error: 'La confirmation doit valoir true ou false.' })
     .optional()
@@ -74,3 +76,22 @@ export const schemaChangementStatut = z.object({
 });
 
 export type EntreeChangementStatut = z.infer<typeof schemaChangementStatut>;
+
+export const LONGUEUR_MAX_RAISON_REPORT = 500;
+
+const MESSAGE_RAISON_REPORT = 'La raison du report est obligatoire.';
+
+/** Report (ou avance) de la date prévue courante : la raison est obligatoire. */
+export const schemaReportDate = z.object({
+  nouvelleDate: datePrevue,
+  raison: z
+    .string({ error: MESSAGE_RAISON_REPORT })
+    .trim()
+    .min(1, MESSAGE_RAISON_REPORT)
+    .max(
+      LONGUEUR_MAX_RAISON_REPORT,
+      `La raison du report doit contenir au plus ${LONGUEUR_MAX_RAISON_REPORT} caractères.`,
+    ),
+});
+
+export type EntreeReportDate = z.infer<typeof schemaReportDate>;

@@ -3,6 +3,7 @@ import {
   schemaChangementStatut,
   schemaCreationColis,
   schemaModificationIdentifiant,
+  schemaReportDate,
 } from '@colis-follow/shared';
 import { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -12,6 +13,7 @@ import {
   creerColis,
   historiqueColis,
   modifierIdentifiantTransport,
+  reporterDate,
 } from './acces.js';
 
 export const MESSAGE_DATE_PASSEE = 'La date prévue ne peut pas être dans le passé.';
@@ -22,6 +24,9 @@ export const MESSAGE_CONFIRMATION_REQUISE =
   'Ce changement saute un statut ou revient en arrière : confirmez-le explicitement.';
 export const MESSAGE_STATUT_CONCURRENT =
   'Le statut du colis a changé entre-temps : rechargez-le puis réessayez.';
+export const MESSAGE_DATE_IDENTIQUE = 'La nouvelle date est identique à la date prévue actuelle.';
+export const MESSAGE_DATE_CONCURRENTE =
+  'La date prévue du colis a changé entre-temps : rechargez-le puis réessayez.';
 
 const schemaParametresColis = z.object({ id: z.uuid() });
 
@@ -31,9 +36,7 @@ function aujourdhuiUtc(): string {
 }
 
 /** Dates @db.Date renvoyées au format « AAAA-MM-JJ ». */
-function formaterColis<C extends { datePrevueInitiale: Date; datePrevueCourante: Date }>(
-  colis: C,
-) {
+function formaterColis<C extends { datePrevueInitiale: Date; datePrevueCourante: Date }>(colis: C) {
   return {
     ...colis,
     datePrevueInitiale: colis.datePrevueInitiale.toISOString().slice(0, 10),
@@ -99,6 +102,35 @@ export async function routesColisTransitaire(
         });
       case 'conflit':
         throw new ErreurHttp(409, MESSAGE_STATUT_CONCURRENT);
+      case 'ok':
+        return formaterColis(resultat.colis);
+    }
+  });
+
+  app.post('/colis/:id/report', async (requete) => {
+    const parametres = schemaParametresColis.safeParse(requete.params);
+    if (!parametres.success) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+    const { nouvelleDate, raison } = valider(schemaReportDate, requete.body);
+    if (nouvelleDate < aujourdhuiUtc()) {
+      throw new ErreurHttp(400, MESSAGE_DATE_PASSEE, { nouvelleDate: MESSAGE_DATE_PASSEE });
+    }
+
+    const resultat = await reporterDate(
+      prisma,
+      requete.user.sub,
+      parametres.data.id,
+      nouvelleDate,
+      raison,
+    );
+    switch (resultat.type) {
+      case 'introuvable':
+        throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+      case 'livre':
+        throw new ErreurHttp(409, MESSAGE_COLIS_LIVRE);
+      case 'identique':
+        throw new ErreurHttp(400, MESSAGE_DATE_IDENTIQUE, { nouvelleDate: MESSAGE_DATE_IDENTIQUE });
+      case 'conflit':
+        throw new ErreurHttp(409, MESSAGE_DATE_CONCURRENTE);
       case 'ok':
         return formaterColis(resultat.colis);
     }
