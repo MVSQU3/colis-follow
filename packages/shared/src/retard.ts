@@ -57,3 +57,9 @@ export function calculerRetard(colis: ColisPourRetard, aujourdhui: string): Reta
     retardCumuleJours: Math.max(0, joursEntre(colis.datePrevueInitiale, reference)),
   };
 }
+
+export const MESSAGE_DATE_PASSEE = 'La date prévue ne peut pas être dans le passé.';
+
+export function estDatePassee(_date: string, _maintenant: Date = new Date()): boolean {
+  throw new Error('Not implemented');
+}
