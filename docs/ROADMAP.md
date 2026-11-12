@@ -108,14 +108,14 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : React Router 7 et MUI 6 à installer (validation de l'ajout de dépendances) ; les composants de carte (Leaflet) ne sont copiés qu'en M4. Le kit n'a pas de licence : confirmation de l'utilisateur requise avant la copie.
 - **Dépend de** : —
 
-### #9 — Web : inscription et connexion du transitaire · [feature] · statut : à faire
+### #9 — Web : inscription et connexion du transitaire · [feature] · statut : terminé
 
 - **US liée** : US-01
 - **Contexte** : premier écran de l'espace transitaire.
 - **Critères d'acceptation** :
-  - [ ] Formulaires d'inscription (nom, entreprise, téléphone, mot de passe) et de connexion, en français, avec les messages d'erreur de l'API.
-  - [ ] La session se renouvelle automatiquement ; la déconnexion fonctionne.
-  - [ ] Les pages protégées redirigent vers la connexion quand l'utilisateur n'est pas connecté.
+  - [x] Formulaires d'inscription (nom, entreprise, téléphone, mot de passe) et de connexion, en français, avec les messages d'erreur de l'API.
+  - [x] La session se renouvelle automatiquement ; la déconnexion fonctionne.
+  - [x] Les pages protégées redirigent vers la connexion quand l'utilisateur n'est pas connecté.
 - **Notes techniques** : composants et thème du kit (#8) ; React Router ; client API typé avec les schémas partagés.
 - **Dépend de** : #3, #8
 
