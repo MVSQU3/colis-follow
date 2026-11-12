@@ -131,14 +131,14 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : appelle les routes des issues #5, #6 et #7.
 - **Dépend de** : #5, #6, #7, #9
 
-### #11 — Web : création d'un colis · [feature] · statut : à faire
+### #11 — Web : création d'un colis · [feature] · statut : terminé
 
 - **US liée** : US-02
 - **Contexte** : le formulaire de création et l'affichage du code de suivi à communiquer au client.
 - **Critères d'acceptation** :
-  - [ ] Formulaire (nom et téléphone du client, mode, identifiant navire ou vol, date prévue) avec validation.
-  - [ ] Après création, le code de suivi s'affiche avec un bouton pour le copier.
-  - [ ] Les erreurs de l'API s'affichent sous les champs concernés.
+  - [x] Formulaire (nom et téléphone du client, mode, identifiant navire ou vol, date prévue) avec validation.
+  - [x] Après création, le code de suivi s'affiche avec un bouton pour le copier.
+  - [x] Les erreurs de l'API s'affichent sous les champs concernés.
 - **Notes techniques** : le champ navire accepte du texte libre (voir PRD, questions ouvertes).
 - **Dépend de** : #4, #9
 
