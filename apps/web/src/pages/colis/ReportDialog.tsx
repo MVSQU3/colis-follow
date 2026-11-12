@@ -53,6 +53,7 @@ export function ReportDialog({ colis, dialog }: { colis: ColisDto; dialog: Dialo
           )}
           <TextField
             id="report-nouvelle-date"
+            autoFocus
             type="date"
             label="Nouvelle date"
             value={nouvelleDate}

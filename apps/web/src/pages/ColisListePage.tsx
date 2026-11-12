@@ -64,18 +64,29 @@ export function ColisListePage() {
   const { statut, mode, q, page, parPage } = filtres;
   const [etat, setEtat] = useState<Etat>({ type: 'chargement' });
   const [recherche, setRecherche] = useState(q ?? '');
+  const [qAffiche, setQAffiche] = useState(q);
   const [essai, setEssai] = useState(0);
 
-  /** Modifie un filtre et revient à la page 1. */
+  // L'URL a changé hors saisie (Précédent, lien) : le champ reprend la valeur de l'URL,
+  // sinon l'anti-rebond réécrirait aussitôt l'ancienne recherche.
+  if (q !== qAffiche) {
+    setQAffiche(q);
+    if (recherche.trim() !== (q ?? '')) setRecherche(q ?? '');
+  }
+
+  /** Modifie un filtre et revient à la page 1 ; la recherche remplace l'entrée d'historique. */
   const modifier = useCallback(
     (cle: 'statut' | 'mode' | 'q', valeur: string) =>
-      setParams((courants) => {
-        const suivants = new URLSearchParams(courants);
-        if (valeur) suivants.set(cle, valeur);
-        else suivants.delete(cle);
-        suivants.delete('page');
-        return suivants;
-      }),
+      setParams(
+        (courants) => {
+          const suivants = new URLSearchParams(courants);
+          if (valeur) suivants.set(cle, valeur);
+          else suivants.delete(cle);
+          suivants.delete('page');
+          return suivants;
+        },
+        { replace: cle === 'q' },
+      ),
     [setParams],
   );
 

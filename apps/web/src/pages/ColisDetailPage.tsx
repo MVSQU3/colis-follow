@@ -24,6 +24,12 @@ import { formaterHorodatage, formaterJour, libelleRetard } from './colis/format'
 import { ReportDialog } from './colis/ReportDialog';
 import { MESSAGE_CONFIRMATION_STATUT, StatutDialog, type ChoixStatut } from './colis/StatutDialog';
 
+/**
+ * Les dialogues de formulaire placent eux-mêmes le focus sur leur premier champ à l'ouverture :
+ * le focus différé du kit (fin de l'animation) volerait la saisie déjà commencée dans un autre champ.
+ */
+const SANS_FOCUS_DIFFERE = { autoFocus: false } as const;
+
 export const MESSAGE_COLIS_LIVRE = 'Ce colis est livré : il n’est plus modifiable.';
 
 interface Donnees {
@@ -109,16 +115,18 @@ export function ColisDetailPage() {
   };
 
   const choisirStatut = async (actuel: Statut) => {
-    const choix = await ouvrirDialogue<ChoixStatut>((ref) => (
-      <StatutDialog actuel={actuel} dialog={ref} />
-    ));
+    const choix = await ouvrirDialogue<ChoixStatut>(
+      (ref) => <StatutDialog actuel={actuel} dialog={ref} />,
+      SANS_FOCUS_DIFFERE,
+    );
     if (choix) await envoyerStatut(choix.statut, choix.confirmation);
   };
 
   const reporter = async (colis: ColisDto) => {
-    const misAJour = await ouvrirDialogue<ColisDto>((ref) => (
-      <ReportDialog colis={colis} dialog={ref} />
-    ));
+    const misAJour = await ouvrirDialogue<ColisDto>(
+      (ref) => <ReportDialog colis={colis} dialog={ref} />,
+      SANS_FOCUS_DIFFERE,
+    );
     if (misAJour) {
       setAlerte(null);
       await charger(true);

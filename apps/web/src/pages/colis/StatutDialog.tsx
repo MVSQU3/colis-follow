@@ -66,6 +66,7 @@ export function StatutDialog({
       <div className="mat-mdc-dialog-content">
         <TextField
           id="nouveau-statut"
+          autoFocus
           select
           fullWidth
           label="Nouveau statut"

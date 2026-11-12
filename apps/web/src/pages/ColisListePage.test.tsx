@@ -120,6 +120,23 @@ describe('Liste des colis', () => {
     expect(r.journal.filter((a) => a.chemin.includes('q='))).toHaveLength(1);
   });
 
+  it('resynchronise le champ de recherche quand l’URL change (Précédent)', async () => {
+    const r = installerReseau({
+      ...AUTH,
+      [LISTE]: page([colis('a1')]),
+      'GET /transitaire/colis?q=abc&page=1&parPage=20': page([colis('s1')]),
+    });
+    const { router } = renderApp('/colis?q=abc');
+    await screen.findByText('CODEs1');
+    expect(screen.getByLabelText('Rechercher')).toHaveValue('abc');
+    await router.navigate('/colis');
+    await screen.findByText('CODEa1');
+    expect(screen.getByLabelText('Rechercher')).toHaveValue('');
+    await new Promise((res) => setTimeout(res, 500));
+    expect(r.appels('GET /transitaire/colis?q=abc&page=1&parPage=20')).toHaveLength(1);
+    expect(router.state.location.search).toBe('');
+  });
+
   it('ouvre le détail au clic sur une ligne', async () => {
     installerReseau({
       ...AUTH,
