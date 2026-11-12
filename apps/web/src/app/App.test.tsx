@@ -1,0 +1,37 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../test/renderApp';
+
+describe('Page d’exemple', () => {
+  it('affiche la marque, la navigation, le titre et le bouton', async () => {
+    renderApp('/');
+    expect(screen.getAllByText('colis-follow').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /Accueil/ })).toHaveAttribute('href', '/');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commencer' })).toBeInTheDocument();
+  });
+
+  it('démarre en clair puis bascule en sombre et revient en clair', async () => {
+    renderApp('/');
+    expect(document.body).toHaveClass('light');
+    const primaryClair = document.body.style.getPropertyValue('--mat-sys-primary');
+    await userEvent.click(screen.getByRole('button', { name: 'Changer de thème' }));
+    expect(document.body).toHaveClass('dark');
+    expect(document.body.style.getPropertyValue('--mat-sys-primary')).not.toBe(primaryClair);
+    await userEvent.click(screen.getByRole('button', { name: 'Changer de thème' }));
+    expect(document.body).toHaveClass('light');
+    expect(document.body.style.getPropertyValue('--mat-sys-primary')).toBe(primaryClair);
+  });
+
+  it('n’affiche aucun texte du kit d’exemple', async () => {
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1 });
+    const texte = document.body.textContent ?? '';
+    for (const interdit of ['UI Kit', 'UI Showcase', 'SC Storage', 'Rechercher']) {
+      expect(texte).not.toContain(interdit);
+    }
+  });
+});

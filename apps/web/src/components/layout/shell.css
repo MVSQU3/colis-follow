@@ -1,0 +1,311 @@
+/* Cadre de navigation repris de ui-kit-react (components/layout/shell.css). */
+.kit-container {
+  /* Angular : la shell est dans un mat-card (word-break: break-word, styles/_responsive.scss §7). */
+  word-break: break-word;
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.kit-sidenav {
+  flex-shrink: 0;
+  width: calc(var(--sidebar-width) + var(--space-s) * 2);
+  box-sizing: border-box;
+  padding: var(--space-s);
+  transition: margin-left 0.25s ease;
+}
+.kit-sidenav.closed {
+  margin-left: calc(-1 * (var(--sidebar-width) + var(--space-s) * 2));
+}
+.kit-sidenav.mobile {
+  width: min(320px, 85vw);
+  height: 100%;
+}
+
+.kit-sidenav .sidenav-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--mat-sys-surface-container-low);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.kit-sidenav .sidenav-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-m) var(--space-l);
+}
+.kit-sidenav .sidenav-header .brand-logo {
+  height: 30px;
+  width: auto;
+}
+.kit-sidenav .sidenav-header .header-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.kit-sidenav .sidenav-header .app-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.kit-sidenav .sidenav-header .app-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.kit-sidenav .nav-search {
+  margin: var(--space-3) var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-m);
+  background: var(--mat-sys-surface-container-high);
+}
+.kit-sidenav .nav-search .material-icons {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+.kit-sidenav .nav-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.kit-sidenav .nav-search .clear {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  padding: 0;
+  color: var(--text-muted);
+}
+.kit-sidenav .nav-search:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 45%, transparent);
+}
+
+.kit-sidenav .sidenav-menu-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+.kit-sidenav .sidenav-menu-wrapper::-webkit-scrollbar {
+  width: 5px;
+}
+.kit-sidenav .sidenav-menu-wrapper::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 99px;
+}
+
+.kit-sidenav .menu-section {
+  margin-bottom: var(--space-1);
+}
+.kit-sidenav .section-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+}
+.kit-sidenav .section-header.clickable {
+  cursor: pointer;
+}
+.kit-sidenav .section-header.clickable:hover {
+  background: var(--hover-bg);
+}
+.kit-sidenav .section-icon {
+  font-size: 18px !important;
+  width: 18px;
+  height: 18px;
+  margin-right: var(--space-3);
+}
+.kit-sidenav .section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.kit-sidenav .section-items {
+  padding-left: var(--space-4);
+  margin-top: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kit-sidenav .menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+.kit-sidenav .menu-item .item-icon {
+  font-size: 16px !important;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-3);
+  flex-shrink: 0;
+}
+.kit-sidenav .menu-item .item-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-sidenav .menu-item .count {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--hover-bg);
+  color: var(--text-secondary);
+  margin-left: var(--space-2);
+}
+.kit-sidenav .menu-item:hover {
+  background-color: var(--hover-bg);
+  color: var(--text-primary);
+}
+.kit-sidenav .menu-item.active {
+  background-color: var(--primary-color-light) !important;
+  color: var(--primary-color) !important;
+  font-weight: 600;
+}
+.kit-sidenav .menu-item.top {
+  padding: var(--space-3) var(--space-4);
+}
+.kit-sidenav .menu-item.top .item-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kit-sidenav .menu-item:focus-visible,
+.kit-sidenav .section-header:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+.kit-sidenav .sub-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 var(--space-2) var(--space-5);
+  padding-left: var(--space-3);
+  border-left: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+}
+.kit-sidenav .menu-item.sub .item-label {
+  font-size: 12px;
+}
+/* Puce des sous-pages de la sidenav (portée limitée : ne doit pas fuir dans les pages). */
+.kit-sidenav .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+  margin-right: var(--space-3);
+  flex-shrink: 0;
+}
+
+.kit-sidenav .chevron {
+  font-size: 18px !important;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+.kit-sidenav .chevron.open {
+  transform: rotate(180deg);
+}
+.kit-sidenav .chevron.small {
+  margin-left: var(--space-1);
+}
+.spacer {
+  flex: 1;
+}
+
+.kit-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.kit-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--header-height);
+  padding: 0 var(--space-m);
+  gap: var(--space-s);
+  background: var(--bg);
+  color: var(--text-primary);
+}
+.kit-toolbar .toolbar-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* @include mobile (≤ 768 px) de kit-layout.component.scss ; le tiroir, lui, bascule sous 960 px. */
+@media (max-width: 768px) {
+  .kit-toolbar {
+    padding: 0 var(--space-1);
+    gap: var(--space-1);
+  }
+  .kit-toolbar > * {
+    flex-shrink: 0;
+  }
+  .kit-toolbar .toolbar-title {
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .kit-toolbar .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.kit-content {
+  flex: 1;
+  overflow: auto;
+}
+
+/* Le corps mat-typography n'impose pas d'interligne dans la sidenav (line-height: normal). */
+.kit-sidenav .sidenav-inner {
+  line-height: normal;
+}

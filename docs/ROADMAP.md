@@ -96,15 +96,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : RG-02 ; calcul du retard dans `packages/shared` pour le réutiliser côté mobile.
 - **Dépend de** : #4
 
-### #8 — Intégrer le kit UI web (`ui-kit-react`) · [tech] · statut : à faire
+### #8 — Intégrer le kit UI web (`ui-kit-react`) · [tech] · statut : terminé
 
 - **US liée** : — (socle de l'interface, ADR 0007)
 - **Contexte** : l'interface web doit utiliser le kit `pinpan-studio/ui-kit-react` (MUI 6, Material 3). C'est une application modèle : on en copie seulement le nécessaire.
 - **Critères d'acceptation** :
-  - [ ] Le thème Material 3 (palettes, mode clair/sombre, polices), le layout de navigation, les composants de formulaire et de liste, et les variables de style sont copiés dans `apps/web/src`, sans pages de démonstration ni données factices.
-  - [ ] `apps/web` affiche une page d'exemple avec le thème, le layout et un bouton, en clair et en sombre.
-  - [ ] Lint, typecheck, tests et build du web restent verts.
-  - [ ] `docs/ui-kits.md` liste ce qui a été copié et le commit source du kit.
+  - [x] Le thème Material 3 (palettes, mode clair/sombre, polices), le layout de navigation, les composants de formulaire et de liste, et les variables de style sont copiés dans `apps/web/src`, sans pages de démonstration ni données factices.
+  - [x] `apps/web` affiche une page d'exemple avec le thème, le layout et un bouton, en clair et en sombre.
+  - [x] Lint, typecheck, tests et build du web restent verts.
+  - [x] `docs/ui-kits.md` liste ce qui a été copié et le commit source du kit.
 - **Notes techniques** : React Router 7 et MUI 6 à installer (validation de l'ajout de dépendances) ; les composants de carte (Leaflet) ne sont copiés qu'en M4. Le kit n'a pas de licence : confirmation de l'utilisateur requise avant la copie.
 - **Dépend de** : —
 
