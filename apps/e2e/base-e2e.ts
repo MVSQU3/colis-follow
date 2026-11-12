@@ -21,7 +21,7 @@ function deduireDeLaBaseDeTest(): string | undefined {
  */
 export function urlBaseE2e(): string {
   if (existsSync(fichierEnvApi)) process.loadEnvFile(fichierEnvApi);
-  const brute = process.env.DATABASE_URL_E2E ?? deduireDeLaBaseDeTest();
+  const brute = process.env.DATABASE_URL_E2E || deduireDeLaBaseDeTest();
   if (!brute) {
     throw new Error(
       'DATABASE_URL_E2E (ou à défaut DATABASE_URL_TEST) est obligatoire pour les tests e2e (voir apps/api/.env.example) ; démarrer la base avec `pnpm db:up`.',
@@ -42,9 +42,13 @@ export function urlBaseE2e(): string {
       `DATABASE_URL_E2E doit viser une base dont le nom finit par _test (reçu : « ${nomBase} »).`,
     );
   }
-  if (brute === process.env.DATABASE_URL || brute === process.env.DATABASE_URL_TEST) {
+  // Comparaison par nom de base (pas par chaîne) : « localhost » et « 127.0.0.1 » désignent le même serveur.
+  const nomsInterdits = [process.env.DATABASE_URL, process.env.DATABASE_URL_TEST]
+    .filter((autre): autre is string => Boolean(autre))
+    .map((autre) => new URL(autre).pathname.replace(/^\//, ''));
+  if (nomsInterdits.includes(nomBase)) {
     throw new Error(
-      'DATABASE_URL_E2E doit différer de DATABASE_URL (développement) et de DATABASE_URL_TEST (intégration).',
+      `DATABASE_URL_E2E doit viser une autre base que DATABASE_URL (développement) et DATABASE_URL_TEST (intégration) (reçu : « ${nomBase} »).`,
     );
   }
   return brute;
