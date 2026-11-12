@@ -1,8 +1,10 @@
 import { Box, Button, Typography } from '@mui/material';
+import { useNavigate } from 'react-router';
 import { MaterialIcon } from '../components/ui/MaterialIcon';
 
 /** Page d'accueil de l'espace transitaire (exemple du thème et du layout du kit). */
 export function AccueilPage() {
+  const naviguer = useNavigate();
   return (
     <Box
       component="section"
@@ -15,7 +17,11 @@ export function AccueilPage() {
         Suivez vos colis aériens et maritimes de la Chine vers l’Afrique de l’Ouest.
       </Typography>
       <Box>
-        <Button variant="contained" startIcon={<MaterialIcon name="arrow_forward" size={18} />}>
+        <Button
+          variant="contained"
+          onClick={() => void naviguer('/colis')}
+          startIcon={<MaterialIcon name="arrow_forward" size={18} />}
+        >
           Commencer
         </Button>
       </Box>
