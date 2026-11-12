@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M1 — Transitaire (13 issues, GitHub #1 à #13)
 **Dernière mise à jour** : 2026-11-12
-**Prochaine action** : `/projet:feature 13` (test de bout en bout du parcours transitaire)
+**Prochaine action** : clôturer M1 (démonstration du parcours transitaire), puis détailler M2 dans `docs/ROADMAP.md` et créer ses issues
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -15,7 +15,7 @@
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
 - Issue en cours : aucune
-- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions (12/13)
+- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions ; #13 test e2e Playwright du parcours transitaire (13/13 : M1 terminé)
 - À planifier avant la production : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` (tâche planifiée)
 - Pistes (review #4) : borne haute de la date prévue ; limite de débit par transitaire sur la création ; 401 plutôt que 500 si le compte du jeton a été supprimé
 - Pistes (review #8) : bundle web de 685 kB (MUI + 41 palettes) → `React.lazy` sur les pages ou palettes chargées à la demande ; garde des couleurs à étendre (couleurs nommées, `oklch()`/`lab()`) ; retirer `--passWithNoTests` du script de test web ; l'assertion « pas de Rechercher » de `App.test.tsx` ne lit que le texte ; plugin ESLint react-hooks quand il supportera ESLint 10
@@ -25,6 +25,8 @@
 - Note web : session sans `navigator.locks` hors contexte sécurisé (dev ouvert sur `http://192.168.x.x`) : deux onglets restaurés en même temps peuvent déclencher la détection de rejeu ; tester en `localhost` ou HTTPS
 - Note web : kit copié depuis `ui-kit-react@a0c21d9`, détail et resynchronisation dans `docs/ui-kits.md` ; aucune couleur en dur hors `apps/web/src/theme` (`guards.test.ts`)
 - Pistes (review #11) : effacer l'erreur d'un champ dès qu'il est modifié ; focus sur « Colis créé » (ou zone `role="status"`) après création ; tester « Maritime coché par défaut » et corriger le commentaire de contrat du test ; déplacer `estDatePassee` de `retard.ts` vers un `dates.ts` ; le `min` du champ date n'est qu'une aide au sélecteur (`noValidate`) ; copie du code non vérifiée en vrai navigateur (pas d'e2e)
+- Pistes (review #13) : extraire les garde-fous de base jetable communs à `apps/api/test/base-de-test.ts` et `apps/e2e/base-e2e.ts` ; e2e à cheval sur minuit UTC (« 4 j » au lieu de « 3 j ») : relire `jourUtc(0)` avant le rechargement ; `retries: 1` en CI peut masquer un test instable (surveiller les « flaky ») ; cache de `~/.cache/ms-playwright` en CI ; message clair si `CREATE DATABASE` est refusé (droit `CREATEDB`)
+- Note e2e : `pnpm e2e` lance sa propre API (port 3100) et son web (5174) sur `colis_follow_e2e_test` ; une seule fois par machine : `corepack pnpm --filter @colis-follow/e2e exec playwright install chromium`
 - Pistes (review #7) : index `(transitaireId, creeLe desc, id)` et index trigramme (`pg_trgm`) pour la recherche si les volumes grossissent ; limite de débit large sur l'espace `/transitaire` ; ne journaliser que `code`/`name` des erreurs Prisma (les arguments peuvent contenir la recherche) ; vérifier `retard` et `livreLe` dans les réponses statut/report ; figer l'horloge des tests de retard (`vi.setSystemTime`) contre un échec à minuit UTC
 - Pistes (review #5) : limite de débit par transitaire sur les écritures (statut, report) ; pagination de l'historique ; future route client d'historique sans `auteur.id`
 - Note tests : `test/setup-env.ts` impose `AUTH_LIMITE_PAR_MINUTE` (le `.env` local, chargé avant, ne s'applique plus aux tests)

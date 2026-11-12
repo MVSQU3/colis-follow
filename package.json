@@ -12,6 +12,7 @@
     "test": "pnpm -r test",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
+    "e2e": "pnpm --filter @colis-follow/e2e e2e",
     "format": "prettier --write .",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",

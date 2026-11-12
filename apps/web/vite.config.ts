@@ -7,8 +7,12 @@ export default defineConfig({
   server: {
     port: 5173,
     // Même origine que l'API : le cookie httpOnly du renouvellement (path /auth) fonctionne sans CORS.
+    // API_PROXY_CIBLE : autre API que celle de développement (tests e2e, voir apps/e2e).
     proxy: Object.fromEntries(
-      ['/auth', '/transitaire', '/client'].map((chemin) => [chemin, 'http://localhost:3000']),
+      ['/auth', '/transitaire', '/client'].map((chemin) => [
+        chemin,
+        process.env.API_PROXY_CIBLE ?? 'http://localhost:3000',
+      ]),
     ),
   },
   test: {
