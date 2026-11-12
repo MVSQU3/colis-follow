@@ -60,7 +60,7 @@ describe('Page d’inscription', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' }),
     ).toBeInTheDocument();
-    const [appel] = r.appels('POST /auth/inscription');
+    const appel = r.appels('POST /auth/inscription')[0]!;
     expect(appel.corps).toEqual({
       role: 'TRANSITAIRE',
       nom: 'Awa',

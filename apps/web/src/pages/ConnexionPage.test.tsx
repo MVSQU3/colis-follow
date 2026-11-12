@@ -52,7 +52,7 @@ describe('Page de connexion', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' }),
     ).toBeInTheDocument();
-    const [appel] = r.appels('POST /auth/connexion');
+    const appel = r.appels('POST /auth/connexion')[0]!;
     expect(appel.corps).toEqual({ telephone: '+2250707070707', motDePasse: 'motdepasse1' });
     expect(appel.entetes['x-client']).toBe('web');
   });

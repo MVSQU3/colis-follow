@@ -56,7 +56,7 @@ describe('gestionnaire de session', () => {
       'POST /auth/connexion': erreur(401, 'Téléphone ou mot de passe incorrect.'),
     });
     const g = creerGestionnaireSession();
-    const e = await g.connecter(IDS).catch((x) => x);
+    const e = (await g.connecter(IDS).catch((x: unknown) => x)) as ErreurApi;
     expect(e).toBeInstanceOf(ErreurApi);
     expect(e.message).toBe('Téléphone ou mot de passe incorrect.');
     expect(g.utilisateur()).toBeNull();
@@ -66,7 +66,7 @@ describe('gestionnaire de session', () => {
     const r = installerReseau({ 'POST /auth/inscription': { ...session(), statut: 201 } });
     const g = creerGestionnaireSession();
     await g.inscrire({ nom: 'Awa', nomEntreprise: 'Awa Fret', ...IDS });
-    expect(r.journal[0].corps).toEqual({
+    expect(r.journal[0]!.corps).toEqual({
       role: 'TRANSITAIRE',
       nom: 'Awa',
       nomEntreprise: 'Awa Fret',
@@ -81,7 +81,7 @@ describe('gestionnaire de session', () => {
       'POST /auth/deconnexion': { statut: 204 },
     });
     const g = creerGestionnaireSession();
-    const e = await g.connecter(IDS).catch((x) => x);
+    const e = (await g.connecter(IDS).catch((x: unknown) => x)) as ErreurApi;
     expect(e).toBeInstanceOf(ErreurApi);
     expect(e.statut).toBe(403);
     expect(e.message).toBe('Cet espace est réservé aux transitaires.');
@@ -108,7 +108,7 @@ describe('gestionnaire de session', () => {
     const g = creerGestionnaireSession();
     await g.connecter(IDS);
     await g.requeteProtegee('/transitaire/colis');
-    expect(r.appels('GET /transitaire/colis')[0].entetes.authorization).toBe('Bearer jeton-1');
+    expect(r.appels('GET /transitaire/colis')[0]!.entetes.authorization).toBe('Bearer jeton-1');
   });
 
   it('sur 401, renouvelle une fois et rejoue avec le nouveau jeton', async () => {
@@ -151,7 +151,7 @@ describe('gestionnaire de session', () => {
     await g.connecter(IDS);
     const ecouteur = vi.fn();
     g.abonner(ecouteur);
-    const e = await g.requeteProtegee('/transitaire/colis').catch((x) => x);
+    const e = (await g.requeteProtegee('/transitaire/colis').catch((x: unknown) => x)) as ErreurApi;
     expect(e).toBeInstanceOf(ErreurApi);
     expect(e.statut).toBe(401);
     expect(g.utilisateur()).toBeNull();
