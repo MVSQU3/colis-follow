@@ -152,12 +152,12 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : modèle `ci-node.yml` du plugin comme point de départ ; cache pnpm.
 - **Dépend de** : #1
 
-### #13 — Test de bout en bout du parcours transitaire · [tech] · statut : à faire
+### #13 — Test de bout en bout du parcours transitaire · [tech] · statut : terminé
 
 - **US liée** : US-01, US-02, US-03, US-04
 - **Contexte** : prouver que le démonstrable de M1 fonctionne réellement dans un navigateur.
 - **Critères d'acceptation** :
-  - [ ] Un test Playwright : inscription → création d'un colis → passage au statut suivant → report de date → le retard apparaît quand la date est dépassée.
-  - [ ] Le test tourne en CI.
+  - [x] Un test Playwright : inscription → création d'un colis → passage au statut suivant → report de date → le retard apparaît quand la date est dépassée.
+  - [x] Le test tourne en CI.
 - **Notes techniques** : base de test dédiée ; `pnpm e2e` à ajouter à la racine.
 - **Dépend de** : #10, #11, #12

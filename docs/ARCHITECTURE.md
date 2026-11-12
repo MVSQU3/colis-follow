@@ -113,9 +113,10 @@ Invariants :
 - **Unitaires** (Vitest) : règles métier (retard, report de date, chaîne de statuts, normalisation du téléphone, génération du code).
 - **Intégration API** (Vitest + `fastify.inject` + PostgreSQL de test) : chaque critère d'acceptation du PRD ; **tests d'isolation** obligatoires (un transitaire / un client ne voit jamais les données d'un autre).
 - **Worker AIS** : testé avec une source simulée ; aucun appel réel en test.
-- **Web** : composants clés (Vitest + Testing Library) ; e2e Playwright sur les parcours créer colis → changer statut → report.
+- **Web** : composants clés (Vitest + Testing Library).
+- **E2E** (Playwright, `apps/e2e`, `pnpm e2e`) : parcours transitaire inscription → création → statut suivant → report → retard, dans Chromium. Playwright lance l'API (port 3100) et le web (port 5174, proxy vers cette API via `API_PROXY_CIBLE`) sur une base dédiée `colis_follow_e2e_test` (`DATABASE_URL_E2E`, déduite par défaut de `DATABASE_URL_TEST`), créée au besoin, vidée et migrée à chaque exécution. Le retard est simulé en reculant les dates du colis directement en base : l'API refuse les dates passées et calcule le retard avec l'horloge réelle.
 - **Mobile** : tests de composants et de la logique de cache ; vérification manuelle sur appareil pour les notifications push.
-- **CI** (`.github/workflows/ci.yml`) : à chaque PR et à chaque push sur `main`, installation (`--frozen-lockfile`), lint, typecheck, tests (service PostgreSQL 17, base `colis_follow_test` sur `127.0.0.1`) et build. Une étape en échec marque la PR en échec (contrôle rouge) ; sans protection de branche (dépôt privé, offre gratuite), la fusion n'est pas bloquée techniquement : ne jamais fusionner une PR rouge. Actions épinglées par SHA de commit.
+- **CI** (`.github/workflows/ci.yml`) : à chaque PR et à chaque push sur `main`, installation (`--frozen-lockfile`), lint, typecheck, tests (service PostgreSQL 17, base `colis_follow_test` sur `127.0.0.1`) et build ; un job `e2e` parallèle lance Playwright sur sa propre base (rapport et traces en artefact en cas d'échec). Une étape en échec marque la PR en échec (contrôle rouge) ; sans protection de branche (dépôt privé, offre gratuite), la fusion n'est pas bloquée techniquement : ne jamais fusionner une PR rouge. Actions épinglées par SHA de commit.
 
 ## Déploiement et environnements
 - **dev** : Docker Compose local (PostgreSQL), API et web en mode développement, mobile via Expo Go ou client de développement.

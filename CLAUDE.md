@@ -9,7 +9,8 @@ Suivi de colis Chine → Afrique de l'Ouest (aérien et maritime) : app mobile p
 - Tests : `pnpm test` · un paquet : `pnpm --filter @colis-follow/api test`
 - Lint / types : `pnpm lint` · `pnpm typecheck`
 - Build : `pnpm build`
-- À venir : `pnpm e2e` (Playwright), `pnpm db:migrate` (Prisma, validation humaine requise)
+- E2E : `pnpm e2e` (Playwright, Chromium ; une fois : `pnpm --filter @colis-follow/e2e exec playwright install chromium`)
+- À venir : `pnpm db:migrate` (Prisma, validation humaine requise)
 - TypeScript reste en 6.x : typescript-eslint ne supporte pas encore la 7.
 
 ## Architecture

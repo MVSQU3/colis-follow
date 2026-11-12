@@ -5,6 +5,9 @@ build/
 .expo/
 .turbo/
 coverage/
+test-results/
+playwright-report/
+blob-report/
 *.tsbuildinfo
 
 # Secrets
