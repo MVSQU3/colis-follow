@@ -227,6 +227,31 @@ export async function reporterDate(
   });
 }
 
+/** Un colis du transitaire ; null s'il n'existe pas ou appartient à un autre transitaire. */
+export async function lireColis(prisma: PrismaClient, transitaireId: string, colisId: string) {
+  return prisma.colis.findFirst({ where: { id: colisId, transitaireId }, select: champsColis });
+}
+
+/** Reports de date d'un colis du transitaire, du plus ancien au plus récent ; null si introuvable. */
+export async function reportsColis(prisma: PrismaClient, transitaireId: string, colisId: string) {
+  const colis = await prisma.colis.findFirst({
+    where: { id: colisId, transitaireId },
+    select: {
+      reports: {
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+        select: {
+          ancienneDate: true,
+          nouvelleDate: true,
+          raison: true,
+          date: true,
+          auteur: { select: { id: true, nom: true } },
+        },
+      },
+    },
+  });
+  return colis ? colis.reports : null;
+}
+
 /** Historique des statuts d'un colis du transitaire, du plus ancien au plus récent ; null si introuvable. */
 export async function historiqueColis(
   prisma: PrismaClient,

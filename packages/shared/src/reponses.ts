@@ -1,0 +1,48 @@
+import type { Retard } from './retard.js';
+import type { Mode, Statut } from './statuts.js';
+
+/*
+ * Formes des réponses JSON de l'API colis (espace transitaire), partagées avec les apps.
+ * Dates de jour au format « AAAA-MM-JJ », horodatages en ISO 8601.
+ */
+
+export interface AuteurDto {
+  id: string;
+  nom: string;
+}
+
+export interface ColisDto {
+  id: string;
+  codeSuivi: string;
+  nomClient: string;
+  telephoneClient: string;
+  mode: Mode;
+  identifiantTransport: string | null;
+  datePrevueInitiale: string;
+  datePrevueCourante: string;
+  statut: Statut;
+  creeLe: string;
+  livreLe: string | null;
+  retard: Retard;
+}
+
+export interface PageColis {
+  elements: ColisDto[];
+  total: number;
+  page: number;
+  parPage: number;
+}
+
+export interface EvenementStatut {
+  statut: Statut;
+  date: string;
+  auteur: AuteurDto;
+}
+
+export interface ReportDateDto {
+  ancienneDate: string;
+  nouvelleDate: string;
+  raison: string;
+  date: string;
+  auteur: AuteurDto;
+}

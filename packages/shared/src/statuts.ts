@@ -30,3 +30,24 @@ export function estTransitionNormale(de: Statut, vers: Statut): boolean {
 export function exigeConfirmation(de: Statut, vers: Statut): boolean {
   return !estTransitionNormale(de, vers);
 }
+
+/** Statut immédiatement suivant dans la chaîne ; null pour un colis livré. */
+export function statutSuivant(statut: Statut): Statut | null {
+  return STATUTS[indexStatut(statut) + 1] ?? null;
+}
+
+/** Libellés affichés (interface en français). */
+export const LIBELLES_STATUT: Record<Statut, string> = {
+  RECU_EN_CHINE: 'Reçu en Chine',
+  EXPEDIE: 'Expédié',
+  EN_TRANSIT: 'En transit',
+  ARRIVE_PORT_AEROPORT: 'Arrivé au port/aéroport',
+  DEDOUANE: 'Dédouané',
+  PRET_A_RETIRER: 'Prêt à retirer',
+  LIVRE: 'Livré',
+};
+
+export const LIBELLES_MODE: Record<Mode, string> = {
+  AERIEN: 'Aérien',
+  MARITIME: 'Maritime',
+};
