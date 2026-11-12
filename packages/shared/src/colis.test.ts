@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   ALPHABET_CODE_SUIVI,
   LONGUEUR_CODE_SUIVI,
+  PAR_PAGE_DEFAUT,
+  PAR_PAGE_MAX,
   schemaChangementStatut,
+  schemaListeColis,
   schemaCreationColis,
   schemaModificationIdentifiant,
   schemaReportDate,
@@ -256,5 +259,88 @@ describe('schemaReportDate', () => {
     const r = schemaReportDate.safeParse({ raison: report.raison });
     expect(r.success).toBe(false);
     expect(chemins(r)).toContain('nouvelleDate');
+  });
+});
+
+describe('schemaListeColis', () => {
+  it('constantes de pagination', () => {
+    expect(PAR_PAGE_MAX).toBe(100);
+    expect(PAR_PAGE_DEFAUT).toBe(20);
+  });
+
+  it('sans paramètre : page 1, 20 par page, aucun filtre', () => {
+    const r = schemaListeColis.safeParse({});
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.page).toBe(1);
+      expect(r.data.parPage).toBe(20);
+      expect(r.data.statut).toBeUndefined();
+      expect(r.data.mode).toBeUndefined();
+      expect(r.data.q).toBeUndefined();
+    }
+  });
+
+  it('accepte statut, mode et q valides', () => {
+    const r = schemaListeColis.safeParse({ statut: 'EN_TRANSIT', mode: 'AERIEN', q: 'awa' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toMatchObject({ statut: 'EN_TRANSIT', mode: 'AERIEN', q: 'awa' });
+  });
+
+  it('convertit page et parPage reçus en chaînes (query string)', () => {
+    const r = schemaListeColis.safeParse({ page: '3', parPage: '50' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toMatchObject({ page: 3, parPage: 50 });
+  });
+
+  it('accepte parPage = 100', () => {
+    const r = schemaListeColis.safeParse({ parPage: '100' });
+    expect(r.success && r.data.parPage).toBe(100);
+  });
+
+  it('retire les espaces autour de q', () => {
+    const r = schemaListeColis.safeParse({ q: '  awa  ' });
+    expect(r.success && r.data.q).toBe('awa');
+  });
+
+  it('une recherche vide ou faite d’espaces est traitée comme absente', () => {
+    for (const q of ['', '   ']) {
+      const r = schemaListeColis.safeParse({ q });
+      expect(r.success).toBe(true);
+      if (r.success) expect(r.data.q).toBeUndefined();
+    }
+  });
+
+  it('refuse un statut inconnu sur le champ statut', () => {
+    const r = schemaListeColis.safeParse({ statut: 'INCONNU' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('statut');
+  });
+
+  it('refuse un mode inconnu sur le champ mode', () => {
+    const r = schemaListeColis.safeParse({ mode: 'TERRESTRE' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('mode');
+  });
+
+  it.each(['0', 'abc', '1.5', '-1'])('refuse la page « %s » sur le champ page', (page) => {
+    const r = schemaListeColis.safeParse({ page });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('page');
+  });
+
+  it.each(['101', '0', 'abc'])('refuse parPage « %s » sur le champ parPage', (parPage) => {
+    const r = schemaListeColis.safeParse({ parPage });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('parPage');
+  });
+
+  it('refuse une recherche de plus de 100 caractères sur le champ q', () => {
+    const r = schemaListeColis.safeParse({ q: 'a'.repeat(101) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('q');
+  });
+
+  it('accepte une recherche de 100 caractères', () => {
+    expect(schemaListeColis.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
   });
 });
