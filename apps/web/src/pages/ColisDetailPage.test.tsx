@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
-import { erreur, installerReseau, session } from '../test/reseau';
+import { erreur, installerReseau, session, type Appel } from '../test/reseau';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -103,7 +103,10 @@ describe('Détail : affichage', () => {
     });
     renderApp('/colis/c1');
     expect(await screen.findByText('Colis introuvable')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /colis/i })).toHaveAttribute('href', '/colis');
+    expect(screen.getByRole('link', { name: /liste des colis/i })).toHaveAttribute(
+      'href',
+      '/colis',
+    );
   });
 
   it('chargement : placeholder occupé, puis contenu', async () => {
@@ -187,7 +190,7 @@ describe('Détail : changement de statut', () => {
   it('si l’API exige la confirmation (409 champs.confirmation), demande puis renvoie confirmé', async () => {
     const r = await ouvrir({
       ...base(),
-      [`POST ${D}/statut`]: (a) =>
+      [`POST ${D}/statut`]: (a: Appel) =>
         (a.corps as { confirmation?: boolean }).confirmation
           ? ok(colis({ statut: 'EN_TRANSIT' }))
           : erreur(409, 'Confirmez.', { confirmation: 'Confirmation requise.' }),
@@ -233,7 +236,7 @@ describe('Détail : report de la date', () => {
       target: { value: '2026-12-20' },
     });
     await userEvent.click(within(d).getByRole('button', { name: 'Reporter' }));
-    expect(await within(d).findByText(/raison/i, { selector: 'p, span, div' })).toBeInTheDocument();
+    expect(await within(d).findByText('La raison du report est obligatoire.')).toBeInTheDocument();
     expect(r.appels(`POST ${D}/report`)).toHaveLength(0);
   });
 
