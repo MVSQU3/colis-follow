@@ -72,15 +72,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : `estTransitionNormale` existe déjà dans `packages/shared` ; mise à jour du colis et de l'événement dans une seule transaction.
 - **Dépend de** : #4
 
-### #6 — Report de la date prévue (API) · [feature] · statut : à faire
+### #6 — Report de la date prévue (API) · [feature] · statut : terminé
 
 - **US liée** : US-04
 - **Contexte** : la promesse de transparence sur les délais : la date initiale ne bouge jamais, chaque report est tracé.
 - **Critères d'acceptation** :
-  - [ ] Un report enregistre l'ancienne date, la nouvelle, la raison (obligatoire) et l'horodatage ; la date initiale reste inchangée.
-  - [ ] Un report sans raison est refusé.
-  - [ ] Avancer la date est autorisé et enregistré de la même façon.
-  - [ ] Un colis livré ne peut plus être reporté ; test d'isolation entre transitaires.
+  - [x] Un report enregistre l'ancienne date, la nouvelle, la raison (obligatoire) et l'horodatage ; la date initiale reste inchangée.
+  - [x] Un report sans raison est refusé.
+  - [x] Avancer la date est autorisé et enregistré de la même façon.
+  - [x] Un colis livré ne peut plus être reporté ; test d'isolation entre transitaires.
 - **Notes techniques** : RG-01. Remettre le marqueur de notification de retard à vide quand la nouvelle date est dans le futur (utilisé en M3).
 - **Dépend de** : #4
 
