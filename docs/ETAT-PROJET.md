@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M1 — Transitaire (13 issues, GitHub #1 à #13)
 **Dernière mise à jour** : 2026-11-12
-**Prochaine action** : `/projet:feature 12` (intégration continue GitHub Actions)
+**Prochaine action** : `/projet:feature 13` (test de bout en bout du parcours transitaire)
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -15,7 +15,7 @@
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
 - Issue en cours : aucune
-- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis (11/13)
+- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions (12/13)
 - À planifier avant la production : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` (tâche planifiée)
 - Pistes (review #4) : borne haute de la date prévue ; limite de débit par transitaire sur la création ; 401 plutôt que 500 si le compte du jeton a été supprimé
 - Pistes (review #8) : bundle web de 685 kB (MUI + 41 palettes) → `React.lazy` sur les pages ou palettes chargées à la demande ; garde des couleurs à étendre (couleurs nommées, `oklch()`/`lab()`) ; retirer `--passWithNoTests` du script de test web ; l'assertion « pas de Rechercher » de `App.test.tsx` ne lit que le texte ; plugin ESLint react-hooks quand il supportera ESLint 10
@@ -31,7 +31,7 @@
 - Note machine : Docker Desktop ne publie aucun port si `.wslconfig` contient `networkingMode=mirrored` ; en attendant, la base locale est le PostgreSQL 18 natif (port 5432)
 - Note tests : ne pas lancer deux exécutions des tests d'intégration en même temps (base de test unique, réinitialisée à chaque exécution)
 - Note machine : les scripts racine `pnpm typecheck` / `pnpm build` appellent `pnpm` imbriqué ; sans `corepack enable pnpm`, utiliser `corepack pnpm -r --filter "@colis-follow/*" <script>`
-- Manque : aucune CI (lint, typecheck, tests, build) — à proposer via `/projet:ship`
+- CI : `.github/workflows/ci.yml` (lint, typecheck, tests avec PostgreSQL, build) sur chaque PR ; dépôt privé sur offre gratuite → pas de protection de branche, une PR rouge reste fusionnable à la main
 - Note machine : si `pnpm.exe` répond « CommandNotFound », lancer `corepack enable pnpm` (admin)
 
 ## Finaliser
