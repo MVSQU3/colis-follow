@@ -1,9 +1,9 @@
 # État du projet — colis-follow
 
 **Phase actuelle** : Mener
-**Milestone courant** : M1 — Transitaire (13 issues, GitHub #1 à #13)
+**Milestone courant** : M2 — Client mobile (9 issues, GitHub #29 à #37)
 **Dernière mise à jour** : 2026-11-12
-**Prochaine action** : clôturer M1 (démonstration du parcours transitaire), puis détailler M2 dans `docs/ROADMAP.md` et créer ses issues
+**Prochaine action** : `/projet:feature 29` (rattachement d'un colis par code, API)
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -15,7 +15,8 @@
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
 - Issue en cours : aucune
-- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions ; #13 test e2e Playwright du parcours transitaire (13/13 : M1 terminé)
+- Décisions de cadrage M2 (validées le 2026-11-12) : le code de suivi suffit pour rattacher un colis, sans comparer le téléphone du compte à celui du colis (ADR 0003) ; pas d'e2e mobile automatisé en v1 (test d'intégration API du parcours client + démonstration sur Expo Go, #37) ; réutilisation du kit `ui-kit-react-native` (sans licence) confirmée par l'utilisateur.
+- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions ; #13 test e2e Playwright du parcours transitaire (13/13 : M1 terminé, démonstration e2e du 2026-11-12 : `1 passed (8.3s)`, milestone GitHub fermé)
 - À planifier avant la production : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` (tâche planifiée)
 - Pistes (review #4) : borne haute de la date prévue ; limite de débit par transitaire sur la création ; 401 plutôt que 500 si le compte du jeton a été supprimé
 - Pistes (review #8) : bundle web de 685 kB (MUI + 41 palettes) → `React.lazy` sur les pages ou palettes chargées à la demande ; garde des couleurs à étendre (couleurs nommées, `oklch()`/`lab()`) ; retirer `--passWithNoTests` du script de test web ; l'assertion « pas de Rechercher » de `App.test.tsx` ne lit que le texte ; plugin ESLint react-hooks quand il supportera ESLint 10

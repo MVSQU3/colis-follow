@@ -2,8 +2,8 @@
 
 | Milestone | Objectif démontrable                                                                                  | Statut  |
 | --------- | ----------------------------------------------------------------------------------------------------- | ------- |
-| M1        | Un transitaire s'inscrit sur le web, crée un colis, le fait avancer, reporte sa date et voit les retards | en cours |
-| M2        | Un client s'inscrit sur mobile, rattache un colis avec son code et suit statuts et retards, même hors connexion | à venir |
+| M1        | Un transitaire s'inscrit sur le web, crée un colis, le fait avancer, reporte sa date et voit les retards | terminé |
+| M2        | Un client s'inscrit sur mobile, rattache un colis avec son code et suit statuts et retards, même hors connexion | en cours |
 | M3        | Le client reçoit une notification à chaque changement de statut, report ou retard                      | à venir |
 | M4        | Carte du navire pour les colis maritimes, et mise en production sur le VPS                             | à venir |
 
@@ -161,3 +161,111 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
   - [x] Le test tourne en CI.
 - **Notes techniques** : base de test dédiée ; `pnpm e2e` à ajouter à la racine.
 - **Dépend de** : #10, #11, #12
+
+## M2 — Client mobile
+
+Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un colis est enregistré avec son numéro, le rattache avec son code, suit son statut, son historique et son retard, puis le consulte en mode avion.
+
+### #29 — Rattachement d'un colis par code (API) · [feature] · statut : à faire
+
+- **US liée** : US-06
+- **Contexte** : un client ne voit un colis qu'après avoir saisi son code de suivi (ADR 0003). On lui indique seulement combien de colis portent son numéro.
+- **Critères d'acceptation** :
+  - [ ] `GET /client/colis/en-attente` renvoie `{ nombre }` : colis non rattachés dont le téléphone du client (normalisé) est celui du compte, sans aucun détail.
+  - [ ] `POST /client/colis/rattachement { code }` avec un code valide et libre : lien créé, le colis est renvoyé (201). Le code est accepté sans tenir compte de la casse ni des espaces.
+  - [ ] Code inconnu ou déjà rattaché à un autre compte : même statut et même message générique. Code déjà rattaché au compte lui-même : réponse sans erreur (idempotent).
+  - [ ] Deux clients qui saisissent le même code en même temps : un seul gagne (contrainte d'unicité sur `ColisLien.colisId`), l'autre reçoit le message générique.
+  - [ ] Après 5 codes erronés consécutifs, la saisie est bloquée 15 minutes pour ce compte (429), même avec un bon code ; une limite de débit par IP s'ajoute.
+  - [ ] Un transitaire ne peut pas appeler ces routes (403).
+- **Notes techniques** : schémas zod dans shared ; compteur d'échecs en base sur le modèle d'`EchecConnexion` (réservation atomique de la tentative) → migration à valider. Pas de comparaison entre le téléphone du compte et celui du colis : le code suffit (ADR 0003, flux « Rattachement » de l'architecture).
+- **Dépend de** : —
+
+### #30 — Liste et détail des colis du client (API) · [feature] · statut : à faire
+
+- **US liée** : US-05
+- **Contexte** : le client lit ses colis rattachés, jamais ceux des autres.
+- **Critères d'acceptation** :
+  - [ ] `GET /client/colis` (paginé) renvoie les colis rattachés au client : code, statut, mode, dates prévues courante et initiale, retard (`calculerRetard`), nom de l'entreprise du transitaire.
+  - [ ] `GET /client/colis/:id`, `/historique` et `/reports` renvoient le détail, l'historique des statuts et les reports (avec la raison).
+  - [ ] Colis d'un autre client, non rattaché ou id invalide : même 404 (test d'isolation sur chaque route).
+  - [ ] Un colis livré n'affiche plus de retard.
+- **Notes techniques** : filtre par lien client dans `acces.ts` (jamais dans la route) ; reprendre les formes `ColisDto`, `EvenementStatut` et `ReportDateDto` sans exposer les identifiants internes du transitaire.
+- **Dépend de** : #29 (pour rattacher dans les tests)
+
+### #31 — Mobile : Expo Router et kit `ui-kit-react-native` · [tech] · statut : à faire
+
+- **US liée** : — (socle de l'interface mobile, ADR 0007)
+- **Contexte** : passer de l'entrée `App.tsx` à Expo Router (`src/app/`) et copier le nécessaire du kit (Paper, Material 3).
+- **Critères d'acceptation** :
+  - [ ] Thème Material 3 (palettes, clair/sombre, polices Inter/Outfit/Space Mono), fournisseur Paper, composants de formulaire, de liste et de retour d'erreur copiés dans `apps/mobile/src`, sans pages de démonstration ni données factices.
+  - [ ] Une page d'exemple s'affiche dans Expo Go en clair et en sombre.
+  - [ ] Tests mobiles en place (jest-expo + Testing Library) avec le garde-fou du kit contre les couleurs en dur ; lint, typecheck et tests verts, en CI aussi.
+  - [ ] `docs/ui-kits.md` liste les fichiers copiés et le commit source du kit mobile.
+- **Notes techniques** : dépendances via `npx expo install` (ajout à valider) ; confirmation de l'utilisateur pour réutiliser le kit mobile (sans licence) ; nom et icône de l'app dans `app.json`.
+- **Dépend de** : —
+
+### #32 — Mobile : client API et session · [tech] · statut : à faire
+
+- **US liée** : US-01
+- **Contexte** : appels authentifiés depuis le mobile, sans cookie (ADR 0006).
+- **Critères d'acceptation** :
+  - [ ] Jeton d'accès en mémoire, jeton de renouvellement dans SecureStore ; la session est restaurée à l'ouverture de l'app.
+  - [ ] Un 401 déclenche un renouvellement puis rejoue la requête une fois ; les renouvellements passent par une file unique (sinon l'API voit un rejeu et révoque toutes les sessions).
+  - [ ] Toute erreur devient une erreur typée (statut, message, champs), avec un état « serveur injoignable » distinct.
+  - [ ] Tests unitaires du client et de la file de renouvellement.
+- **Notes techniques** : URL de l'API dans `EXPO_PUBLIC_API_URL` (`.env.example`) ; en dev sur téléphone, l'API doit écouter sur le réseau local.
+- **Dépend de** : #31
+
+### #33 — Mobile : inscription, connexion et déconnexion du client · [feature] · statut : à faire
+
+- **US liée** : US-01
+- **Contexte** : premiers écrans du client.
+- **Critères d'acceptation** :
+  - [ ] Formulaires d'inscription (nom, téléphone, mot de passe) et de connexion, en français, avec les erreurs de l'API sous les champs (numéro déjà utilisé, mot de passe trop court, blocage après 5 échecs).
+  - [ ] Un compte transitaire est refusé (« Cette application est réservée aux clients. ») et sa session est fermée.
+  - [ ] Les écrans protégés renvoient vers la connexion ; la déconnexion révoque la session et vide SecureStore.
+- **Notes techniques** : validation avec les schémas zod de shared ; cibles tactiles de 48 dp.
+- **Dépend de** : #32
+
+### #34 — Mobile : rattacher un colis avec son code · [feature] · statut : à faire
+
+- **US liée** : US-06
+- **Contexte** : l'écran d'accueil invite à saisir les codes des colis enregistrés avec le numéro du client.
+- **Critères d'acceptation** :
+  - [ ] Après connexion, l'app affiche « N colis enregistrés avec votre numéro » (sans détail) et invite à saisir leurs codes.
+  - [ ] Un code valide ajoute le colis à la liste ; code inconnu ou déjà pris : le message générique de l'API.
+  - [ ] Blocage (429) : message avec le délai d'attente, saisie désactivée.
+- **Dépend de** : #29, #33
+
+### #35 — Mobile : liste et détail des colis · [feature] · statut : à faire
+
+- **US liée** : US-05
+- **Contexte** : le cœur de l'app client.
+- **Critères d'acceptation** :
+  - [ ] La liste affiche pour chaque colis : code, statut, date prévue et « En retard de N jours » s'il est en retard.
+  - [ ] Le détail affiche l'historique des statuts et des reports (avec la raison) et le retard cumulé par rapport à la date initiale ; un colis livré n'affiche plus de retard.
+  - [ ] Tirer pour actualiser ; états de chargement, d'erreur (« Réessayer ») et de liste vide (invitation à saisir un code).
+  - [ ] Dates affichées dans le fuseau du téléphone (RG-06).
+- **Dépend de** : #30, #33
+
+### #36 — Mobile : consultation hors connexion · [feature] · statut : à faire
+
+- **US liée** : US-10
+- **Contexte** : avec un réseau faible, le client doit pouvoir revoir ses derniers colis sans connexion.
+- **Critères d'acceptation** :
+  - [ ] Liste et détail sont mis en cache après chaque réponse réussie ; sans réseau, l'app affiche le cache avec l'heure de dernière mise à jour.
+  - [ ] Un bandeau indique que les données peuvent être périmées.
+  - [ ] Aucune action d'écriture hors connexion (saisie de code désactivée).
+  - [ ] Le cache est propre à chaque compte et vidé à la déconnexion.
+- **Notes techniques** : AsyncStorage (déjà utilisé par le kit) ; état du réseau via `expo-network`.
+- **Dépend de** : #35
+
+### #37 — Parcours client de bout en bout · [tech] · statut : à faire
+
+- **US liée** : US-01, US-05, US-06, US-10
+- **Contexte** : prouver le démonstrable de M2.
+- **Critères d'acceptation** :
+  - [ ] Test d'intégration API du parcours : un transitaire crée un colis → un client s'inscrit avec le même numéro → voit « 1 colis en attente » → le rattache → le voit avec son retard ; un second client ne le voit pas et ne peut pas le rattacher.
+  - [ ] Démonstration sur appareil (Expo Go), mode avion compris, avec une liste de vérification et des captures d'écran dans `docs/demo/M2.md`.
+- **Notes techniques** : pas d'e2e mobile automatisé en v1 (Maestro ou Detox plus tard) ; le test d'intégration tourne en CI.
+- **Dépend de** : #29 à #36
