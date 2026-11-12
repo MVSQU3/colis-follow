@@ -1,4 +1,5 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
+import { erreursParChamp } from '@colis-follow/shared';
 import type { z } from 'zod';
 
 /** Erreur métier renvoyée telle quelle au client : { message, champs? }. */
@@ -17,11 +18,7 @@ export class ErreurHttp extends Error {
 export function valider<S extends z.ZodType>(schema: S, entree: unknown): z.output<S> {
   const resultat = schema.safeParse(entree);
   if (resultat.success) return resultat.data;
-  const champs: Record<string, string> = {};
-  for (const issue of resultat.error.issues) {
-    const champ = issue.path.map(String).join('.') || '_';
-    champs[champ] ??= issue.message;
-  }
+  const champs = erreursParChamp(resultat.error);
   const premier = resultat.error.issues[0]?.message ?? 'Données invalides.';
   throw new ErreurHttp(400, premier, champs);
 }

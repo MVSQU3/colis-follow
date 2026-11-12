@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Role } from './roles.js';
 import { champTelephone } from './telephone.js';
 
 export const LONGUEUR_MIN_MOT_DE_PASSE = 8;
@@ -83,3 +84,22 @@ export const schemaJetonRenouvellement = z
   .optional();
 
 export type EntreeJetonRenouvellement = z.infer<typeof schemaJetonRenouvellement>;
+
+/** Utilisateur tel que l'API l'expose (téléphone au format E.164). */
+export interface UtilisateurPublic {
+  id: string;
+  nom: string;
+  telephone: string;
+  role: Role;
+  nomEntreprise: string | null;
+}
+
+/**
+ * Réponse d'inscription, de connexion et de renouvellement. Le web (en-tête `X-Client: web`)
+ * reçoit le jeton de renouvellement dans un cookie httpOnly : `jetonRenouvellement` est alors absent.
+ */
+export interface ReponseAuth {
+  utilisateur: UtilisateurPublic;
+  jetonAcces: string;
+  jetonRenouvellement?: string;
+}

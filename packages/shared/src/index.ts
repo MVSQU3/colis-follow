@@ -4,3 +4,4 @@ export * from './telephone.js';
 export * from './auth.js';
 export * from './colis.js';
 export * from './retard.js';
+export * from './erreurs.js';
