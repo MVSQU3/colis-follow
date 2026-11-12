@@ -1,11 +1,26 @@
 import type { RouteObject } from 'react-router';
+import { StandaloneLayout } from '../components/layout/StandaloneLayout';
 import { AccueilPage } from '../pages/AccueilPage';
+import { ConnexionPage } from '../pages/ConnexionPage';
+import { InscriptionPage } from '../pages/InscriptionPage';
+import { RouteProtegee } from '../session/RouteProtegee';
 import { AppLayout } from './AppLayout';
 
 export const routes: RouteObject[] = [
   {
+    element: <StandaloneLayout />,
+    children: [
+      { path: '/connexion', element: <ConnexionPage /> },
+      { path: '/inscription', element: <InscriptionPage /> },
+    ],
+  },
+  {
     path: '/',
-    element: <AppLayout />,
+    element: (
+      <RouteProtegee>
+        <AppLayout />
+      </RouteProtegee>
+    ),
     children: [{ index: true, element: <AccueilPage /> }],
   },
 ];
