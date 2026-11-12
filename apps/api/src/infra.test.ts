@@ -44,6 +44,8 @@ describe('.github/workflows/ci.yml', () => {
     const yaml = workflow();
     expect(yaml).toMatch(/^on:\s*$/m);
     expect(yaml).toMatch(/^\s+pull_request:/m);
+    // pull_request_target exécuterait le code de la PR avec les secrets du dépôt.
+    expect(yaml).not.toMatch(/pull_request_target/);
     expect(yaml).toMatch(/^\s+push:\s*\n\s+branches:\s*\[\s*["']?main["']?\s*\]/m);
   });
 
@@ -59,7 +61,9 @@ describe('.github/workflows/ci.yml', () => {
   });
 
   it('fournit DATABASE_URL_TEST vers 127.0.0.1 avec une base finissant par _test', () => {
-    expect(workflow()).toMatch(/DATABASE_URL_TEST:\s*["']?postgres(ql)?:\/\/\S*@127\.0\.0\.1:\d+\/\w+_test["']?\s*$/m);
+    expect(workflow()).toMatch(
+      /DATABASE_URL_TEST:\s*["']?postgres(ql)?:\/\/\S*@127\.0\.0\.1:\d+\/\w+_test["']?\s*$/m,
+    );
   });
 
   it('installe pnpm et met en cache pnpm via setup-node', () => {
