@@ -1,7 +1,13 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
+import { installerReseau, session } from '../test/reseau';
+
+beforeEach(() => {
+  installerReseau({ 'POST /auth/renouvellement': session() });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('Page d’exemple', () => {
   it('affiche la marque, la navigation, le titre et le bouton', async () => {
