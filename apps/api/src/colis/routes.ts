@@ -1,9 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  calculerRetard,
+  jourUtc,
   schemaChangementStatut,
   schemaCreationColis,
+  schemaListeColis,
   schemaModificationIdentifiant,
   schemaReportDate,
+  type Statut,
 } from '@colis-follow/shared';
 import { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -12,6 +16,7 @@ import {
   changerStatut,
   creerColis,
   historiqueColis,
+  listerColis,
   modifierIdentifiantTransport,
   reporterDate,
 } from './acces.js';
@@ -30,17 +35,28 @@ export const MESSAGE_DATE_CONCURRENTE =
 
 const schemaParametresColis = z.object({ id: z.uuid() });
 
-/** Jour courant en UTC (« AAAA-MM-JJ ») : référence pour refuser une date prévue passée. */
+/** Jour courant en UTC (« AAAA-MM-JJ ») : référence des dates prévues et du retard. */
 function aujourdhuiUtc(): string {
-  return new Date().toISOString().slice(0, 10);
+  return jourUtc(new Date());
 }
 
-/** Dates @db.Date renvoyées au format « AAAA-MM-JJ ». */
-function formaterColis<C extends { datePrevueInitiale: Date; datePrevueCourante: Date }>(colis: C) {
+/** Dates @db.Date renvoyées au format « AAAA-MM-JJ », avec le retard calculé (RG-02). */
+function formaterColis<
+  C extends {
+    statut: Statut;
+    datePrevueInitiale: Date;
+    datePrevueCourante: Date;
+    livreLe: Date | null;
+  },
+>(colis: C, aujourdhui = aujourdhuiUtc()) {
+  const dates = {
+    datePrevueInitiale: jourUtc(colis.datePrevueInitiale),
+    datePrevueCourante: jourUtc(colis.datePrevueCourante),
+  };
   return {
     ...colis,
-    datePrevueInitiale: colis.datePrevueInitiale.toISOString().slice(0, 10),
-    datePrevueCourante: colis.datePrevueCourante.toISOString().slice(0, 10),
+    ...dates,
+    retard: calculerRetard({ ...dates, statut: colis.statut, livreLe: colis.livreLe }, aujourdhui),
   };
 }
 
@@ -49,6 +65,19 @@ export async function routesColisTransitaire(
   app: FastifyInstance,
   { prisma }: { prisma: PrismaClient },
 ) {
+  app.get('/colis', async (requete) => {
+    const entree = valider(schemaListeColis, requete.query);
+    // Le propriétaire vient du jeton : seuls ses colis sont listés et comptés.
+    const { elements, total } = await listerColis(prisma, requete.user.sub, entree);
+    const aujourdhui = aujourdhuiUtc();
+    return {
+      elements: elements.map((colis) => formaterColis(colis, aujourdhui)),
+      total,
+      page: entree.page,
+      parPage: entree.parPage,
+    };
+  });
+
   app.post('/colis', async (requete, reponse) => {
     const entree = valider(schemaCreationColis, requete.body);
     if (entree.datePrevue < aujourdhuiUtc()) {

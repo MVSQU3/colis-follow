@@ -95,3 +95,35 @@ export const schemaReportDate = z.object({
 });
 
 export type EntreeReportDate = z.infer<typeof schemaReportDate>;
+
+export const PAR_PAGE_DEFAUT = 20;
+export const PAR_PAGE_MAX = 100;
+export const LONGUEUR_MAX_RECHERCHE = 100;
+
+/** Paramètres de la liste des colis (query string : page et parPage arrivent en texte). */
+export const schemaListeColis = z.object({
+  statut: z.enum(STATUTS, { error: 'Le statut doit faire partie de la chaîne.' }).optional(),
+  mode: z.enum(MODES, { error: 'Le mode doit être AERIEN ou MARITIME.' }).optional(),
+  q: z
+    .string({ error: 'La recherche doit être un texte.' })
+    .trim()
+    .max(
+      LONGUEUR_MAX_RECHERCHE,
+      `La recherche doit contenir au plus ${LONGUEUR_MAX_RECHERCHE} caractères.`,
+    )
+    .optional()
+    .transform((valeur) => (valeur ? valeur : undefined)),
+  page: z.coerce
+    .number({ error: 'La page doit être un entier positif.' })
+    .int('La page doit être un entier positif.')
+    .min(1, 'La page doit être un entier positif.')
+    .default(1),
+  parPage: z.coerce
+    .number({ error: `Le nombre par page doit être un entier entre 1 et ${PAR_PAGE_MAX}.` })
+    .int(`Le nombre par page doit être un entier entre 1 et ${PAR_PAGE_MAX}.`)
+    .min(1, `Le nombre par page doit être un entier entre 1 et ${PAR_PAGE_MAX}.`)
+    .max(PAR_PAGE_MAX, `Le nombre par page doit être un entier entre 1 et ${PAR_PAGE_MAX}.`)
+    .default(PAR_PAGE_DEFAUT),
+});
+
+export type EntreeListeColis = z.infer<typeof schemaListeColis>;
