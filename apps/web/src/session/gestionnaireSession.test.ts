@@ -186,3 +186,85 @@ describe('gestionnaire de session', () => {
     expect(tout).not.toContain('jeton-secret');
   });
 });
+
+describe('sérialisation avec les autres onglets et la déconnexion', () => {
+  it('renouvelle sous le verrou navigator.locks partagé entre onglets', async () => {
+    const request = vi.fn((_nom: string, tache: () => Promise<unknown>) => tache());
+    vi.stubGlobal('navigator', { locks: { request } });
+    installerReseau({ 'POST /auth/renouvellement': session() });
+    const g = creerGestionnaireSession();
+    await g.restaurer();
+    expect(request).toHaveBeenCalledWith('colis-follow:renouvellement', expect.any(Function));
+  });
+
+  it('se déconnecte sous le même verrou', async () => {
+    const request = vi.fn((_nom: string, tache: () => Promise<unknown>) => tache());
+    vi.stubGlobal('navigator', { locks: { request } });
+    const r = installerReseau({
+      'POST /auth/connexion': session(),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g = creerGestionnaireSession();
+    await g.connecter(IDS);
+    await g.deconnecter();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(r.appels('POST /auth/deconnexion')).toHaveLength(1);
+  });
+
+  it('attend la fin d’un renouvellement en cours avant de se déconnecter', async () => {
+    let liberer: () => void = () => {};
+    const attente = new Promise<void>((res) => (liberer = res));
+    const r = installerReseau({
+      'POST /auth/renouvellement': async () => {
+        await attente;
+        return session(UTILISATEUR, 'jeton-2');
+      },
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g = creerGestionnaireSession();
+    const restauration = g.restaurer();
+    const deconnexion = g.deconnecter();
+    await new Promise((res) => setTimeout(res, 10));
+    expect(r.appels('POST /auth/deconnexion')).toHaveLength(0);
+    liberer();
+    await Promise.all([restauration, deconnexion]);
+    expect(r.journal.map((a) => a.chemin)).toEqual(['/auth/renouvellement', '/auth/deconnexion']);
+    expect(g.utilisateur()).toBeNull();
+  });
+});
+
+describe('déconnexion non confirmée par le serveur', () => {
+  it('la restauration suivante termine la déconnexion sans rouvrir la session', async () => {
+    installerReseau({ 'POST /auth/connexion': session(), 'POST /auth/deconnexion': 'reseau' });
+    const g = creerGestionnaireSession();
+    await g.connecter(IDS);
+    await expect(g.deconnecter()).rejects.toBeInstanceOf(ErreurApi);
+    expect(g.utilisateur()).toBeNull();
+
+    // Rechargement de la page (poste partagé) : le cookie serait encore valide.
+    const r = installerReseau({
+      'POST /auth/renouvellement': session(),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g2 = creerGestionnaireSession();
+    expect(await g2.restaurer()).toBeNull();
+    expect(r.appels('POST /auth/renouvellement')).toHaveLength(0);
+    expect(r.appels('POST /auth/deconnexion')).toHaveLength(1);
+
+    // Une fois la déconnexion confirmée, la restauration redevient normale.
+    expect(await creerGestionnaireSession().restaurer()).toEqual(UTILISATEUR);
+  });
+
+  it('une déconnexion confirmée ne laisse aucun marqueur', async () => {
+    const r = installerReseau({
+      'POST /auth/connexion': session(),
+      'POST /auth/deconnexion': { statut: 204 },
+      'POST /auth/renouvellement': session(),
+    });
+    const g = creerGestionnaireSession();
+    await g.connecter(IDS);
+    await g.deconnecter();
+    await creerGestionnaireSession().restaurer();
+    expect(r.appels('POST /auth/renouvellement')).toHaveLength(1);
+  });
+});

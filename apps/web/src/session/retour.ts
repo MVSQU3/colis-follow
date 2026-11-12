@@ -9,5 +9,7 @@ export function cheminRetour(search: string): string {
   if (!retour?.startsWith('/')) return '/';
   const url = new URL(retour, ORIGINE_FICTIVE);
   if (url.origin !== ORIGINE_FICTIVE) return '/';
-  return url.pathname + url.search + url.hash;
+  const chemin = url.pathname + url.search + url.hash;
+  // `/.//site` se normalise en `//site` : à ne jamais renvoyer, même si le routeur le corrige.
+  return /^[\\/]{2}/.test(chemin) ? '/' : chemin;
 }

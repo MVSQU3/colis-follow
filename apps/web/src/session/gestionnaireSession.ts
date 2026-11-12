@@ -23,9 +23,48 @@ export interface GestionnaireSession {
   requeteProtegee<T>(chemin: string, options?: Omit<OptionsAppel, 'jeton'>): Promise<T>;
 }
 
+/**
+ * Marqueur (non secret) d'une déconnexion que le serveur n'a pas confirmée : le cookie de
+ * renouvellement est peut-être encore valide. Tant qu'il est posé, la restauration finalise la
+ * déconnexion au lieu de rouvrir la session (poste partagé, réseau coupé, limite de débit).
+ */
+const DECONNEXION_EN_ATTENTE = 'colis-follow:deconnexion-en-attente';
+
+function marquerDeconnexionEnAttente(enAttente: boolean): void {
+  try {
+    if (enAttente) localStorage.setItem(DECONNEXION_EN_ATTENTE, '1');
+    else localStorage.removeItem(DECONNEXION_EN_ATTENTE);
+  } catch {
+    // Stockage indisponible (navigation privée stricte) : rien de plus à faire.
+  }
+}
+
+function deconnexionEnAttente(): boolean {
+  try {
+    return localStorage.getItem(DECONNEXION_EN_ATTENTE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exécute la tâche sous le verrou partagé entre onglets. `navigator.locks` n'existe qu'en
+ * contexte sécurisé (HTTPS ou localhost) : ailleurs, seule la promesse partagée sérialise.
+ */
 function avecVerrou<T>(tache: () => Promise<T>): Promise<T> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   return locks ? locks.request(VERROU_RENOUVELLEMENT, tache) : tache();
+}
+
+/** Révoque le jeton de renouvellement (cookie) ; lève si le serveur ne l'a pas confirmé. */
+async function revoquerCoteServeur(): Promise<void> {
+  try {
+    await avecVerrou(() => appelerApi('/auth/deconnexion', { methode: 'POST' }));
+    marquerDeconnexionEnAttente(false);
+  } catch (erreur) {
+    marquerDeconnexionEnAttente(true);
+    throw erreur;
+  }
 }
 
 /**
@@ -84,6 +123,11 @@ export function creerGestionnaireSession(): GestionnaireSession {
     },
 
     async restaurer() {
+      if (deconnexionEnAttente()) {
+        // La dernière déconnexion n'a pas été confirmée : on la termine, sans rouvrir la session.
+        await revoquerCoteServeur().catch(() => undefined);
+        return null;
+      }
       try {
         await renouveler();
       } catch {
@@ -108,8 +152,12 @@ export function creerGestionnaireSession(): GestionnaireSession {
     },
 
     async deconnecter() {
+      // Révoquer le jeton pendant un renouvellement serait vu comme un rejeu (toutes les sessions
+      // révoquées) ou laisserait le renouvellement reposer un cookie : on attend qu'il se termine,
+      // puis on se déconnecte sous le même verrou entre onglets.
+      await renouvellementEnCours?.catch(() => undefined);
       try {
-        await appelerApi('/auth/deconnexion', { methode: 'POST' });
+        await revoquerCoteServeur();
       } finally {
         definir(null, null);
       }

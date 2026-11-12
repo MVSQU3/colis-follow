@@ -21,7 +21,10 @@ export function AppLayout() {
     try {
       await deconnecter();
     } catch {
-      snackbar('La déconnexion n’a pas pu être confirmée par le serveur.', { duration: 5000 });
+      snackbar(
+        'Déconnexion non confirmée par le serveur : elle sera terminée automatiquement à la prochaine ouverture de colis-follow sur ce navigateur.',
+        { duration: 8000 },
+      );
     }
     void navigate('/connexion', { replace: true });
   };

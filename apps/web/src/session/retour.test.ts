@@ -15,6 +15,9 @@ describe('cheminRetour', () => {
     avec('//exemple.com'),
     avec('/\\exemple.com'),
     avec('colis'),
+    avec('/.//exemple.com'),
+    avec('/..//exemple.com'),
+    avec('/%2e//exemple.com'),
   ])('revient à l’accueil pour %s', (search) => {
     expect(cheminRetour(search)).toBe('/');
   });
