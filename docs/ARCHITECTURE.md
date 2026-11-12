@@ -48,7 +48,13 @@ Un seul processus API (monolithe modulaire) contient : les routes, le worker AIS
 - `notifications` : enregistrement des jetons push, envoi via Expo Push.
 - `retards` : tâche planifiée (toutes les 15 min) qui détecte les nouveaux retards et notifie une seule fois.
 - `positions` : worker AISstream, stockage de la dernière position, lecture par l'API. Interface isolée pour changer de fournisseur.
-- `shared` (package) : statuts, schémas zod, types.
+- `shared` (package) : statuts, schémas zod, types (dont `UtilisateurPublic`, `ReponseAuth`, `ReponseErreurApi`) et `erreursParChamp` (même regroupement des erreurs zod par champ côté API et côté formulaires).
+
+### App web (`apps/web`)
+- **Appels API** (`src/api/client.ts`) : URL relatives, en-tête `X-Client: web`, `credentials: 'include'` ; toute erreur devient une `ErreurApi { statut, message, champs }` (statut 0 = serveur injoignable). En dev, le serveur Vite relaie `/auth`, `/transitaire` et `/client` vers l'API (`localhost:3000`) : le web et l'API sont de **même origine**, le cookie httpOnly du renouvellement fonctionne sans CORS. En production, servir le web et l'API sous le même domaine (Caddy) ; une API sur un autre sous-domaine demanderait CORS avec `credentials` (non configuré).
+- **Session** (`src/session/`) : le jeton d'accès reste **en mémoire** (jamais dans `localStorage`) ; au chargement, la session est restaurée par `POST /auth/renouvellement` (cookie). Un 401 sur une route protégée déclenche un renouvellement puis rejoue la requête une fois. Les renouvellements sont **sérialisés** : une promesse partagée dans l'onglet et `navigator.locks` entre onglets (sinon l'API verrait un rejeu et révoquerait toutes les sessions). Un compte CLIENT est refusé (« Cet espace est réservé aux transitaires. ») et sa session est aussitôt fermée.
+- **Routes** : `/connexion` et `/inscription` (publiques, `StandaloneLayout`) ; le reste passe par `RouteProtegee`, qui attend la restauration puis renvoie vers `/connexion?retour=<page>`. `retour` n'accepte que des chemins internes (pas de redirection vers un autre site).
+- **Formulaires** : validés d'abord avec les schémas zod de shared ; les `champs` de l'API s'affichent sous les champs, un numéro déjà utilisé (409) sous « Téléphone », le reste dans un bandeau d'alerte.
 
 ## Modèle de données
 ```mermaid
@@ -98,7 +104,7 @@ Invariants :
 - Réponses d'erreur génériques (pas de fuite sur l'existence d'un numéro ou d'un code).
 - Secrets (clé AISstream, clés JWT) uniquement en variables d'environnement ; `.env.example` sans valeurs.
 - Données personnelles minimales : nom et téléphone. Seul le n° MMSI est envoyé à AISstream.
-- CORS limité à l'origine de l'app web ; HTTPS obligatoire.
+- Web et API servis sous la même origine (proxy Vite en dev, Caddy en production) : aucun CORS ouvert. Si l'API passe un jour sur une autre origine, CORS limité à l'origine de l'app web, avec `credentials`. HTTPS obligatoire.
 
 ## Stratégie de tests
 - **Unitaires** (Vitest) : règles métier (retard, report de date, chaîne de statuts, normalisation du téléphone, génération du code).

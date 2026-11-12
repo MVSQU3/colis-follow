@@ -41,6 +41,8 @@ Monorepo pnpm : `apps/api` (Fastify + Prisma), `apps/web` (React + Vite), `apps/
 | `pnpm test`                                   | Tous les tests             |
 | `pnpm lint` · `pnpm typecheck` · `pnpm build` | Qualité et build           |
 
+En développement, le web (`http://localhost:5173`) relaie `/auth`, `/transitaire` et `/client` vers l'API (`http://localhost:3000`) : lancez les deux avec `pnpm dev`. Le transitaire crée son compte sur `/inscription`.
+
 ## Tests de l'API
 
 - `src/**/*.test.ts` : tests unitaires, sans base de données.
