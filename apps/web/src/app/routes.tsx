@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { StandaloneLayout } from '../components/layout/StandaloneLayout';
 import { AccueilPage } from '../pages/AccueilPage';
+import { ColisCreationPage } from '../pages/ColisCreationPage';
 import { ColisDetailPage } from '../pages/ColisDetailPage';
 import { ColisListePage } from '../pages/ColisListePage';
 import { ConnexionPage } from '../pages/ConnexionPage';
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <AccueilPage /> },
       { path: 'colis', element: <ColisListePage /> },
+      { path: 'colis/nouveau', element: <ColisCreationPage /> },
       { path: 'colis/:id', element: <ColisDetailPage /> },
     ],
   },

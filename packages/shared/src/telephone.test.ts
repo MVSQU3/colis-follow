@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normaliserTelephone } from './telephone.js';
+import { champTelephone, normaliserTelephone } from './telephone.js';
 
 describe('normalisation des numéros de téléphone', () => {
   it.each([['07 12 34 56 78'], ['+225 0712345678'], ['0712345678'], ['+225 07 12 34 56 78']])(
@@ -21,5 +21,18 @@ describe('normalisation des numéros de téléphone', () => {
 describe('saisie entourée de texte', () => {
   it('refuse un numéro noyé dans du texte', () => {
     expect(normaliserTelephone('abc 0712345678 xyz')).toBeNull();
+  });
+});
+
+describe('champTelephone', () => {
+  it.each([[''], ['   ']])('« %s » donne le message « obligatoire », pas « invalide »', (saisie) => {
+    const r = champTelephone('Le téléphone du client est obligatoire.').safeParse(saisie);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe('Le téléphone du client est obligatoire.');
+  });
+
+  it('un numéro invalide donne « Numéro de téléphone invalide. »', () => {
+    const r = champTelephone().safeParse('123');
+    expect(r.error?.issues[0]?.message).toBe('Numéro de téléphone invalide.');
   });
 });

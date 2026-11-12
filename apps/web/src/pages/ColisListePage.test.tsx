@@ -150,6 +150,13 @@ describe('Liste des colis', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/colis/a1'));
   });
 
+  it('le bouton « Nouveau colis » mène à /colis/nouveau', async () => {
+    installerReseau({ ...AUTH, [LISTE]: page([colis('a1')]) });
+    const { router } = renderApp('/colis');
+    await userEvent.click(await screen.findByText('Nouveau colis')); // lien ou bouton
+    await waitFor(() => expect(router.state.location.pathname).toBe('/colis/nouveau'));
+  });
+
   it('pagine : la page suivante demande page=2', async () => {
     const r = installerReseau({
       ...AUTH,

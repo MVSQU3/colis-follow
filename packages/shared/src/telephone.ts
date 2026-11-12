@@ -21,6 +21,10 @@ export function normaliserTelephone(saisie: string): string | null {
 /** Champ zod de téléphone : obligatoire, normalisé au format international à la validation. */
 export function champTelephone(messageObligatoire = 'Le téléphone est obligatoire.') {
   return z.string({ error: messageObligatoire }).transform((saisie, ctx) => {
+    if (saisie.trim() === '') {
+      ctx.addIssue({ code: 'custom', message: messageObligatoire });
+      return z.NEVER;
+    }
     const normalise = normaliserTelephone(saisie);
     if (!normalise) {
       ctx.addIssue({ code: 'custom', message: 'Numéro de téléphone invalide.' });

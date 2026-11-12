@@ -12,6 +12,7 @@ import {
 } from '@colis-follow/shared';
 import {
   Box,
+  Button,
   Link,
   Table,
   TableBody,
@@ -29,6 +30,7 @@ import { listerColis, type FiltresColis } from '../api/colis';
 import { StatusBadge } from '../components/content/StatusBadge';
 import { EmptyState } from '../components/feedback/EmptyState';
 import { Paginator } from '../components/navigation/Paginator';
+import { MaterialIcon } from '../components/ui/MaterialIcon';
 import { useSession } from '../session/useSession';
 import { Chargement, ErreurChargement } from './colis/EtatChargement';
 import { formaterJour, libelleRetard } from './colis/format';
@@ -131,9 +133,27 @@ export function ColisListePage() {
       component="section"
       sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { xs: 2, md: 3 } }}
     >
-      <Typography variant="h4" component="h1">
-        Colis
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 2,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <Typography variant="h4" component="h1">
+          Colis
+        </Typography>
+        <Button
+          variant="contained"
+          component={LienRouteur}
+          to="/colis/nouveau"
+          startIcon={<MaterialIcon name="add" size={18} />}
+        >
+          Nouveau colis
+        </Button>
+      </Box>
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
         <TextField

@@ -1,5 +1,6 @@
 import type {
   ColisDto,
+  EntreeCreationColis,
   EntreeReportDate,
   EvenementStatut,
   Mode,
@@ -35,6 +36,9 @@ export function requeteListe({ statut, mode, q, page, parPage }: FiltresColis): 
 
 export const listerColis = (requete: RequeteProtegee, filtres: FiltresColis) =>
   requete<PageColis>(`/transitaire/colis?${requeteListe(filtres)}`);
+
+export const creerColis = (requete: RequeteProtegee, entree: EntreeCreationColis) =>
+  requete<ColisDto>('/transitaire/colis', { methode: 'POST', corps: entree });
 
 export const lireColis = (requete: RequeteProtegee, id: string) => requete<ColisDto>(chemin(id));
 

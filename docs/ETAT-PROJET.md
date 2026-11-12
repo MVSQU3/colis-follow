@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M1 — Transitaire (13 issues, GitHub #1 à #13)
 **Dernière mise à jour** : 2026-11-12
-**Prochaine action** : `/projet:feature 11` (web : création d'un colis)
+**Prochaine action** : `/projet:feature 12` (intégration continue GitHub Actions)
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -15,15 +15,16 @@
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
 - Issue en cours : aucune
-- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report (10/13)
+- Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis (11/13)
 - À planifier avant la production : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` (tâche planifiée)
-- Pistes (review #4) : borne haute de la date prévue ; limite de débit par transitaire sur la création ; 401 plutôt que 500 si le compte du jeton a été supprimé ; règle « date passée » exposée dans shared pour le web (#11)
+- Pistes (review #4) : borne haute de la date prévue ; limite de débit par transitaire sur la création ; 401 plutôt que 500 si le compte du jeton a été supprimé
 - Pistes (review #8) : bundle web de 685 kB (MUI + 41 palettes) → `React.lazy` sur les pages ou palettes chargées à la demande ; garde des couleurs à étendre (couleurs nommées, `oklch()`/`lab()`) ; retirer `--passWithNoTests` du script de test web ; l'assertion « pas de Rechercher » de `App.test.tsx` ne lit que le texte ; plugin ESLint react-hooks quand il supportera ESLint 10
 - Pistes (review #9) : renouvellement préventif avant l'expiration du jeton d'accès (aujourd'hui : au chargement et sur 401) ; état « serveur injoignable » distinct de « déconnecté » au chargement ; afficher le chargement plutôt que le formulaire pendant la restauration ; diffuser la déconnexion aux autres onglets (`BroadcastChannel`) ; délai d'expiration sur `fetch` (`AbortSignal.timeout`) ; champs d'erreur API inconnus du formulaire → bandeau ; proxy Vite : ne pas relayer les navigations HTML (ou préfixe `/api`) ; exclure `/auth/deconnexion` de la limite par IP ; ADR 0005 : fixer une origine unique web + API (Caddy)
 - Pistes (review #10) : bundle web à 1 060 kB → découpage par page (`React.lazy` retiré : l'import dynamique faisait perdre les matchers jest-dom en test, à régler côté config Vitest) ; filtre « en retard seulement » (API) ; confirmation avant « Passer à : Livré » (irréversible) ; page au-delà de la fin (`?page=99`) affichée comme « Aucun colis » ; paginateur masqué si `parPage` > total ; détail : annuler une réponse arrivée après changement d'id, et un rechargement silencieux en échec → bandeau plutôt qu'écran d'erreur ; `schemaParametresColis` à déplacer dans shared ; tests 403 (jeton CLIENT) sur les routes détail et reports ; vérifier l'id (UUID) côté web avant l'appel ; clé React des reports (exposer l'`id`)
 - Note tests web : lancer Vitest via `corepack pnpm -r --filter "@colis-follow/web" test` ; `npx vitest` depuis `apps/web` prend une autre copie de Vitest et les matchers jest-dom disparaissent (« Invalid Chai property »)
 - Note web : session sans `navigator.locks` hors contexte sécurisé (dev ouvert sur `http://192.168.x.x`) : deux onglets restaurés en même temps peuvent déclencher la détection de rejeu ; tester en `localhost` ou HTTPS
 - Note web : kit copié depuis `ui-kit-react@a0c21d9`, détail et resynchronisation dans `docs/ui-kits.md` ; aucune couleur en dur hors `apps/web/src/theme` (`guards.test.ts`)
+- Pistes (review #11) : effacer l'erreur d'un champ dès qu'il est modifié ; focus sur « Colis créé » (ou zone `role="status"`) après création ; tester « Maritime coché par défaut » et corriger le commentaire de contrat du test ; déplacer `estDatePassee` de `retard.ts` vers un `dates.ts` ; le `min` du champ date n'est qu'une aide au sélecteur (`noValidate`) ; copie du code non vérifiée en vrai navigateur (pas d'e2e)
 - Pistes (review #7) : index `(transitaireId, creeLe desc, id)` et index trigramme (`pg_trgm`) pour la recherche si les volumes grossissent ; limite de débit large sur l'espace `/transitaire` ; ne journaliser que `code`/`name` des erreurs Prisma (les arguments peuvent contenir la recherche) ; vérifier `retard` et `livreLe` dans les réponses statut/report ; figer l'horloge des tests de retard (`vi.setSystemTime`) contre un échec à minuit UTC
 - Pistes (review #5) : limite de débit par transitaire sur les écritures (statut, report) ; pagination de l'historique ; future route client d'historique sans `auteur.id`
 - Note tests : `test/setup-env.ts` impose `AUTH_LIMITE_PAR_MINUTE` (le `.env` local, chargé avant, ne s'applique plus aux tests)
