@@ -196,6 +196,25 @@ describe('critère 1 : la liste est recherchable par nom, téléphone ou code de
     expect(ids(res.json())).toEqual([cible.id]);
   });
 
+  it('un code de suivi contenant des chiffres ne remonte pas un téléphone qui les contient', async () => {
+    const t = await session(transitaireA);
+    const cible = await colisEnBase(t.utilisateur.id, { codeSuivi: 'K7392Q4RMN' });
+    await colisEnBase(t.utilisateur.id, { telephoneClient: '+2250773924000' });
+    const res = await lister('?q=K7392Q4RMN', t.jetonAcces);
+    expect(res.statusCode).toBe(200);
+    expect(ids(res.json())).toEqual([cible.id]);
+  });
+
+  it('les jokers % et _ sont cherchés littéralement', async () => {
+    const t = await session(transitaireA);
+    await colisEnBase(t.utilisateur.id, { nomClient: 'Awa' });
+    for (const q of ['_', '%']) {
+      const res = await lister(`?q=${encodeURIComponent(q)}`, t.jetonAcces);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ elements: [], total: 0 });
+    }
+  });
+
   it('combine la recherche avec un filtre', async () => {
     const t = await session(transitaireA);
     const cible = await colisEnBase(t.utilisateur.id, {
@@ -232,6 +251,13 @@ describe('critère 1 : paramètres invalides refusés', () => {
     const res = await lister('?parPage=101', t.jetonAcces);
     expect(res.statusCode).toBe(400);
     expect(typeof res.json().champs.parPage).toBe('string');
+  });
+
+  it('page démesurée : 400 sur le champ page, jamais une erreur serveur', async () => {
+    const t = await session(transitaireA);
+    const res = await lister('?page=9007199254740991', t.jetonAcces);
+    expect(res.statusCode).toBe(400);
+    expect(typeof res.json().champs.page).toBe('string');
   });
 
   it('page = 0 : 400 sur le champ page', async () => {

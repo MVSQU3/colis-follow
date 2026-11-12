@@ -43,12 +43,14 @@ export type Retard = {
 export function calculerRetard(colis: ColisPourRetard, aujourdhui: string): Retard {
   const livre = colis.statut === 'LIVRE';
   const enRetard = !livre && colis.datePrevueCourante < aujourdhui;
-  const reference =
-    livre && colis.livreLe !== null
+  // Colis livré sans date de livraison (données anciennes) : retard figé sur la date courante.
+  const reference = livre
+    ? colis.livreLe !== null
       ? jourUtc(new Date(colis.livreLe))
-      : colis.datePrevueCourante > aujourdhui
-        ? colis.datePrevueCourante
-        : aujourdhui;
+      : colis.datePrevueCourante
+    : colis.datePrevueCourante > aujourdhui
+      ? colis.datePrevueCourante
+      : aujourdhui;
   return {
     enRetard,
     joursRetard: enRetard ? joursEntre(colis.datePrevueCourante, aujourdhui) : 0,

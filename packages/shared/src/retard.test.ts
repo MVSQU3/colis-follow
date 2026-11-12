@@ -92,6 +92,15 @@ describe('calculerRetard', () => {
     });
   });
 
+  it('colis livré sans date de livraison : retard cumulé figé sur la date courante', () => {
+    const c = colis({ statut: 'LIVRE', datePrevueCourante: '2026-01-14', livreLe: null });
+    expect(calculerRetard(c, '2026-02-20')).toEqual({
+      enRetard: false,
+      joursRetard: 0,
+      retardCumuleJours: 4,
+    });
+  });
+
   it('accepte une date de livraison en chaîne ISO', () => {
     const c = colis({ statut: 'LIVRE', livreLe: '2026-01-13T12:00:00.000Z' });
     expect(calculerRetard(c, '2026-02-20').retardCumuleJours).toBe(3);

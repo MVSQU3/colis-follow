@@ -3,6 +3,7 @@ import {
   ALPHABET_CODE_SUIVI,
   LONGUEUR_CODE_SUIVI,
   PAR_PAGE_DEFAUT,
+  PAGE_MAX,
   PAR_PAGE_MAX,
   schemaChangementStatut,
   schemaListeColis,
@@ -263,6 +264,14 @@ describe('schemaReportDate', () => {
 });
 
 describe('schemaListeColis', () => {
+  it('page au-delà de PAGE_MAX refusée, PAGE_MAX acceptée', () => {
+    expect(PAGE_MAX).toBe(10_000);
+    expect(schemaListeColis.safeParse({ page: String(PAGE_MAX) }).success).toBe(true);
+    const r = schemaListeColis.safeParse({ page: String(PAGE_MAX + 1) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('page');
+  });
+
   it('constantes de pagination', () => {
     expect(PAR_PAGE_MAX).toBe(100);
     expect(PAR_PAGE_DEFAUT).toBe(20);

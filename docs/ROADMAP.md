@@ -84,15 +84,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : RG-01. Remettre le marqueur de notification de retard à vide quand la nouvelle date est dans le futur (utilisé en M3).
 - **Dépend de** : #4
 
-### #7 — Liste, recherche et retards (API) · [feature] · statut : à faire
+### #7 — Liste, recherche et retards (API) · [feature] · statut : terminé
 
 - **US liée** : US-09
 - **Contexte** : le transitaire retrouve vite ses colis et repère ceux en retard.
 - **Critères d'acceptation** :
-  - [ ] La liste est filtrable par statut et par mode, et recherchable par nom, téléphone ou code de suivi.
-  - [ ] Chaque colis indique s'il est en retard (non livré et date courante dépassée) et le retard cumulé par rapport à la date initiale.
-  - [ ] Seuls les colis du transitaire connecté sont renvoyés (test d'isolation).
-  - [ ] Pagination pour garder des réponses légères.
+  - [x] La liste est filtrable par statut et par mode, et recherchable par nom, téléphone ou code de suivi.
+  - [x] Chaque colis indique s'il est en retard (non livré et date courante dépassée) et le retard cumulé par rapport à la date initiale.
+  - [x] Seuls les colis du transitaire connecté sont renvoyés (test d'isolation).
+  - [x] Pagination pour garder des réponses légères.
 - **Notes techniques** : RG-02 ; calcul du retard dans `packages/shared` pour le réutiliser côté mobile.
 - **Dépend de** : #4
 

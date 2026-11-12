@@ -248,12 +248,23 @@ export async function historiqueColis(
 /** Nombre minimal de chiffres pour chercher une fin de numéro (évite de tout faire correspondre). */
 const CHIFFRES_MIN_RECHERCHE_TELEPHONE = 4;
 
+/** Échappe les jokers de LIKE (`%`, `_` et l'échappement `\`) : Prisma ne le fait pas pour `contains`. */
+function echapperLike(texte: string): string {
+  return texte.replace(/[\\%_]/g, (caractere) => `\\${caractere}`);
+}
+
+/** Saisie qui ressemble à un numéro de téléphone : chiffres, espaces, +, (, ), point et tiret. */
+const RESSEMBLE_A_UN_TELEPHONE = /^[\d\s+().-]+$/;
+
 /** Recherche libre : nom (partiel, sans casse), code de suivi (partiel) ou téléphone. */
 function filtreRecherche(q: string): Prisma.ColisWhereInput[] {
   const conditions: Prisma.ColisWhereInput[] = [
-    { nomClient: { contains: q, mode: 'insensitive' } },
-    { codeSuivi: { contains: q.toUpperCase() } },
+    { nomClient: { contains: echapperLike(q), mode: 'insensitive' } },
+    { codeSuivi: { contains: echapperLike(q.toUpperCase()) } },
   ];
+  // Un code de suivi contient aussi des chiffres : le téléphone n'est cherché que pour une saisie
+  // qui ressemble à un numéro.
+  if (!RESSEMBLE_A_UN_TELEPHONE.test(q)) return conditions;
   // Numéro complet saisi au format local ou international : comparé une fois normalisé.
   const telephone = normaliserTelephone(q);
   if (telephone) conditions.push({ telephoneClient: telephone });

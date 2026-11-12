@@ -98,6 +98,8 @@ export type EntreeReportDate = z.infer<typeof schemaReportDate>;
 
 export const PAR_PAGE_DEFAUT = 20;
 export const PAR_PAGE_MAX = 100;
+/** Borne la page demandée : au-delà, le décalage SQL deviendrait démesuré. */
+export const PAGE_MAX = 10_000;
 export const LONGUEUR_MAX_RECHERCHE = 100;
 
 /** Paramètres de la liste des colis (query string : page et parPage arrivent en texte). */
@@ -117,6 +119,7 @@ export const schemaListeColis = z.object({
     .number({ error: 'La page doit être un entier positif.' })
     .int('La page doit être un entier positif.')
     .min(1, 'La page doit être un entier positif.')
+    .max(PAGE_MAX, `La page doit être au plus ${PAGE_MAX}.`)
     .default(1),
   parPage: z.coerce
     .number({ error: `Le nombre par page doit être un entier entre 1 et ${PAR_PAGE_MAX}.` })
