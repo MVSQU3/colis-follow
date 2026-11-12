@@ -182,6 +182,8 @@ describe('Création : code de suivi (critère 2)', () => {
   });
 
   it('si le presse-papiers est indisponible, affiche « Copie impossible »', async () => {
+    // happy-dom fournit navigator.clipboard : on le masque pour simuler un contexte non sécurisé.
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     await creer();
     await userEvent.click(screen.getByRole('button', { name: 'Copier le code' }));
     expect(await screen.findByText('Copie impossible : sélectionnez le code.')).toBeInTheDocument();

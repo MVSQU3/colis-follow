@@ -22,5 +22,5 @@ export function erreursDepuisApi(
   if (champ) return { champs: { [champ]: erreur.message }, alerte: null };
   const { _: racine, ...champs } = erreur.champs ?? {};
   if (Object.keys(champs).length > 0) return { champs, alerte: racine ?? null };
-  return { champs: {}, alerte: erreur.message };
+  return { champs: {}, alerte: racine ?? erreur.message };
 }
