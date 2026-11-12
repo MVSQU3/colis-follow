@@ -231,6 +231,29 @@ describe('Création : erreurs de l’API (critère 3)', () => {
     );
   });
 
+  it.each([
+    ['nomClient', 'Nom du client'],
+    ['identifiantTransport', 'Navire (MMSI ou nom)'],
+  ])('une erreur sur %s s’affiche sous le champ « %s »', async (champ, libelle) => {
+    await ouvrir({ [POST]: erreur(400, 'Données invalides.', { [champ]: 'Valeur refusée.' }) });
+    await remplir();
+    await envoyer();
+    await waitFor(() =>
+      expect(screen.getByLabelText(libelle)).toHaveAccessibleDescription('Valeur refusée.'),
+    );
+  });
+
+  it('une erreur sur mode s’affiche sous le choix du mode', async () => {
+    await ouvrir({ [POST]: erreur(400, 'Données invalides.', { mode: 'Mode refusé.' }) });
+    await remplir();
+    await envoyer();
+    await waitFor(() =>
+      expect(screen.getByRole('radiogroup', { name: 'Mode' })).toHaveAccessibleDescription(
+        'Mode refusé.',
+      ),
+    );
+  });
+
   it('une erreur « _ » s’affiche dans le bandeau', async () => {
     await ouvrir({ [POST]: erreur(400, 'Données invalides.', { _: 'Requête incohérente.' }) });
     await remplir();

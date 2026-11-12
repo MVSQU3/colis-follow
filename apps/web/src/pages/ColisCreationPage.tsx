@@ -146,6 +146,7 @@ export function ColisCreationPage() {
             <RadioGroup
               row
               aria-labelledby="creation-mode-libelle"
+              aria-describedby={erreurs.champs.mode ? 'creation-mode-erreur' : undefined}
               value={valeurs.mode}
               onChange={(e) => modifier('mode', e.target.value as Mode)}
             >
@@ -153,7 +154,9 @@ export function ColisCreationPage() {
                 <FormControlLabel key={m} value={m} control={<Radio />} label={LIBELLES_MODE[m]} />
               ))}
             </RadioGroup>
-            {erreurs.champs.mode && <FormHelperText>{erreurs.champs.mode}</FormHelperText>}
+            {erreurs.champs.mode && (
+              <FormHelperText id="creation-mode-erreur">{erreurs.champs.mode}</FormHelperText>
+            )}
           </FormControl>
           <TextField
             {...champTexte('identifiantTransport')}
