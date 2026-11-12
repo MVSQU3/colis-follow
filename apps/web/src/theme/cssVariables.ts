@@ -62,7 +62,8 @@ export function buildCssVariables(scheme: M3Scheme, mode: ThemeMode): Record<str
     '--tone-cyan-text': 'light-dark(#155e75, #67e8f9)',
     '--tone-cyan-icon': 'light-dark(#0e7490, #67e8f9)',
     '--tone-error-text': 'light-dark(#b91c1c, var(--mat-sys-on-error-container))',
-    // Texte et icônes posés sur un fond plein (bannières) : blanc dans les deux modes.
+    // Texte et icônes posés sur les fonds pleins fixes --tone-*-solid (bannières) : blanc dans les
+    // deux modes. Ne pas l'employer sur un rôle M3 (--mat-sys-*), clair en mode sombre.
     '--tone-on-solid': '#ffffff',
     '--tone-on-success': '#052e16',
     '--tone-on-warning': '#422006',

@@ -13,8 +13,8 @@ export interface ConfirmDialogData {
 
 const ICON_COLOR = {
   danger: 'var(--error-color)',
-  warning: 'var(--warning-color)',
-  info: 'var(--info-color)',
+  warning: 'var(--tone-warning-icon)',
+  info: 'var(--tone-info-text)',
 } as const;
 
 /** ConfirmDialogComponent : titre + icône de type, message, Annuler / Confirmer. */

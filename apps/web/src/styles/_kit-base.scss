@@ -162,9 +162,22 @@
 }
 
 // Champ maison sans espacement propre (le .form-field parent gère libellé et aide).
-// Champ maison sans espacement propre (le .form-field parent gère libellé et aide).
 .form-field.kit-field {
   gap: 0;
+}
+
+// Champ MUI « outline » (OutlineDate) : repris de components/feedback/dialogs/account-dialogs.scss.
+.kit-outline-field {
+  margin-bottom: 20px !important;
+  .kit-suffix {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+.kit-outline-field .MuiFormHelperText-root {
+  position: absolute;
+  top: 100%;
+  margin: 0;
+  padding: 0 16px;
 }
 
 // ── Champs (_legacy.scss) ──

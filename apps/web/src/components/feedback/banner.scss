@@ -41,8 +41,8 @@
   --c: var(--purple-color);
 }
 .bn--offline {
-  --c: var(--error-color);
-  background: var(--error-color);
+  --c: var(--tone-error-solid);
+  background: var(--tone-error-solid);
   color: var(--tone-on-solid);
   border-color: transparent;
   .bn-ic,
@@ -59,7 +59,7 @@
 }
 .bn--promo {
   --c: var(--primary-color);
-  background: linear-gradient(90deg, var(--primary-color), var(--purple-color));
+  background: linear-gradient(90deg, var(--tone-info-solid), var(--tone-purple-solid));
   color: var(--tone-on-solid);
   border-color: transparent;
   .bn-ic,
@@ -68,7 +68,7 @@
   }
   .bn-action {
     background: var(--tone-on-solid);
-    color: var(--primary-color);
+    color: var(--tone-info-solid);
   }
   .bn-close {
     color: var(--tone-on-solid);
