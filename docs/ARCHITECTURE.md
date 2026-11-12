@@ -115,7 +115,7 @@ Invariants :
 - **Worker AIS** : testé avec une source simulée ; aucun appel réel en test.
 - **Web** : composants clés (Vitest + Testing Library) ; e2e Playwright sur les parcours créer colis → changer statut → report.
 - **Mobile** : tests de composants et de la logique de cache ; vérification manuelle sur appareil pour les notifications push.
-- **CI** : lint, typecheck, tests et build à chaque PR.
+- **CI** (`.github/workflows/ci.yml`) : à chaque PR et à chaque push sur `main`, installation (`--frozen-lockfile`), lint, typecheck, tests (service PostgreSQL 17, base `colis_follow_test` sur `127.0.0.1`) et build. Une étape en échec marque la PR en échec (contrôle rouge) ; sans protection de branche (dépôt privé, offre gratuite), la fusion n'est pas bloquée techniquement : ne jamais fusionner une PR rouge. Actions épinglées par SHA de commit.
 
 ## Déploiement et environnements
 - **dev** : Docker Compose local (PostgreSQL), API et web en mode développement, mobile via Expo Go ou client de développement.

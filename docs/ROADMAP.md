@@ -142,13 +142,13 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : le champ navire accepte du texte libre (voir PRD, questions ouvertes).
 - **Dépend de** : #4, #9
 
-### #12 — Intégration continue GitHub Actions · [tech] · statut : à faire
+### #12 — Intégration continue GitHub Actions · [tech] · statut : terminé
 
 - **US liée** : — (qualité)
 - **Contexte** : la fusion automatique exige une CI verte.
 - **Critères d'acceptation** :
-  - [ ] Chaque PR lance installation, lint, typecheck, tests (avec PostgreSQL) et build.
-  - [ ] Une PR qui casse l'un de ces contrôles est marquée en échec.
+  - [x] Chaque PR lance installation, lint, typecheck, tests (avec PostgreSQL) et build.
+  - [x] Une PR qui casse l'un de ces contrôles est marquée en échec.
 - **Notes techniques** : modèle `ci-node.yml` du plugin comme point de départ ; cache pnpm.
 - **Dépend de** : #1
 

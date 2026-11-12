@@ -47,3 +47,7 @@ En développement, le web (`http://localhost:5173`) relaie `/auth`, `/transitair
 
 - `src/**/*.test.ts` : tests unitaires, sans base de données.
 - `test/**/*.test.ts` : tests d'intégration. À chaque exécution, la base `DATABASE_URL_TEST` est entièrement vidée puis migrée (`prisma migrate deploy`). Garde-fous : hôte local, nom de base terminé par `_test`, différente de `DATABASE_URL`. En CI avec une base non locale : `ALLOW_REMOTE_TEST_DB=1`.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` (GitHub Actions) lance, à chaque PR et à chaque push sur `main` : `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (avec un service PostgreSQL 17 et `DATABASE_URL_TEST` sur `127.0.0.1`) puis `pnpm build`. Une étape en échec marque la PR en échec. Les actions sont épinglées par SHA de commit : pour les mettre à jour, remplacer le SHA et le commentaire de version.
