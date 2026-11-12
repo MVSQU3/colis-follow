@@ -60,6 +60,7 @@ export function calculerRetard(colis: ColisPourRetard, aujourdhui: string): Reta
 
 export const MESSAGE_DATE_PASSEE = 'La date prévue ne peut pas être dans le passé.';
 
-export function estDatePassee(_date: string, _maintenant: Date = new Date()): boolean {
-  throw new Error('Not implemented');
+/** Vrai si le jour « AAAA-MM-JJ » précède le jour UTC de `maintenant` (aujourd'hui n'est pas passé). */
+export function estDatePassee(date: string, maintenant: Date = new Date()): boolean {
+  return date < jourUtc(maintenant);
 }

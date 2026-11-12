@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import {
   calculerRetard,
+  estDatePassee,
   jourUtc,
+  MESSAGE_DATE_PASSEE,
   schemaChangementStatut,
   schemaCreationColis,
   schemaListeColis,
@@ -23,7 +25,7 @@ import {
   reportsColis,
 } from './acces.js';
 
-export const MESSAGE_DATE_PASSEE = 'La date prévue ne peut pas être dans le passé.';
+export { MESSAGE_DATE_PASSEE };
 export const MESSAGE_COLIS_INTROUVABLE = 'Colis introuvable.';
 export const MESSAGE_COLIS_LIVRE = 'Ce colis est livré : il n’est plus modifiable.';
 export const MESSAGE_STATUT_IDENTIQUE = 'Le colis est déjà à ce statut.';
@@ -91,7 +93,7 @@ export async function routesColisTransitaire(
 
   app.post('/colis', async (requete, reponse) => {
     const entree = valider(schemaCreationColis, requete.body);
-    if (entree.datePrevue < aujourdhuiUtc()) {
+    if (estDatePassee(entree.datePrevue)) {
       throw new ErreurHttp(400, MESSAGE_DATE_PASSEE, { datePrevue: MESSAGE_DATE_PASSEE });
     }
     // Le propriétaire vient toujours du jeton, jamais du corps.
@@ -151,7 +153,7 @@ export async function routesColisTransitaire(
     const parametres = schemaParametresColis.safeParse(requete.params);
     if (!parametres.success) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
     const { nouvelleDate, raison } = valider(schemaReportDate, requete.body);
-    if (nouvelleDate < aujourdhuiUtc()) {
+    if (estDatePassee(nouvelleDate)) {
       throw new ErreurHttp(400, MESSAGE_DATE_PASSEE, { nouvelleDate: MESSAGE_DATE_PASSEE });
     }
 
