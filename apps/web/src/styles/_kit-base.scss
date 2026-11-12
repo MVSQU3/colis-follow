@@ -1,0 +1,367 @@
+// Extraits des styles globaux de ui-kit-react (styles/_kit-components.scss et styles/_legacy.scss),
+// limités aux classes utilisées par les composants copiés (menus, champs, badges).
+
+// ── Menus (_kit-components.scss) ──
+// ══ Menus : un seul style pour le menu contextuel ET tous les mat-menu ══
+// Jetons partagés : modifier ici change tous les menus du kit.
+:root {
+  --kit-menu-radius: 12px;
+  --kit-menu-padding: 6px;
+  --kit-menu-min-width: 220px;
+  --kit-menu-item-height: 34px;
+  --kit-menu-item-radius: 8px;
+  --kit-menu-item-padding: 0 10px;
+  --kit-menu-gap: 10px;
+  --kit-menu-font-size: 13.5px;
+  --kit-menu-icon-size: 18px;
+}
+@mixin kit-menu-panel {
+  min-width: var(--kit-menu-min-width);
+  padding: var(--kit-menu-padding);
+  box-sizing: border-box;
+  border-radius: var(--kit-menu-radius);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: var(--elevation-3);
+  font-family: 'Inter', sans-serif;
+}
+@mixin kit-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--kit-menu-gap);
+  min-height: var(--kit-menu-item-height);
+  padding: var(--kit-menu-item-padding);
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--kit-menu-item-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font:
+    var(--kit-menu-font-size) / 1.3 'Inter',
+    sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+@mixin kit-menu-icon {
+  font-size: var(--kit-menu-icon-size);
+  width: var(--kit-menu-icon-size);
+  height: var(--kit-menu-icon-size);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+@mixin kit-menu-sep {
+  height: 0;
+  margin: 5px var(--space-1);
+  border: none;
+  border-top: 1px solid var(--border-color);
+}
+@mixin kit-menu-head {
+  padding: var(--space-2) var(--space-3) 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+// ── Tous les mat-menu (même rendu que .kit-ctx, sans classe à ajouter) ──
+// Spécificité renforcée (.cdk-overlay-container) pour passer devant .m3-dropdown-menu et les styles Material.
+.MuiMenu-paper.MuiPaper-root {
+  @include kit-menu-panel;
+  padding: 0 !important;
+  border-radius: var(--kit-menu-radius) !important;
+  max-width: min(360px, calc(100vw - 16px)) !important;
+  max-height: min(420px, calc(100vh - 48px)) !important;
+  overflow: hidden auto !important;
+  --mat-menu-container-shape: var(--kit-menu-radius);
+  --mat-menu-container-color: var(--card-bg);
+  box-shadow: var(--elevation-3) !important;
+  background: var(--card-bg) !important;
+
+  .MuiMenu-list {
+    padding: var(--kit-menu-padding) !important;
+  }
+
+  .MuiMenuItem-root {
+    @include kit-menu-item;
+    min-height: var(--kit-menu-item-height) !important;
+    height: auto !important;
+    padding: var(--kit-menu-item-padding) !important;
+    border-radius: var(--kit-menu-item-radius) !important;
+    margin: 0 !important;
+    font-size: var(--kit-menu-font-size) !important;
+    .mat-mdc-menu-item-text,
+    .mdc-list-item__primary-text {
+      display: flex;
+      align-items: center;
+      gap: var(--kit-menu-gap);
+      flex: 1;
+      min-width: 0;
+      font: inherit !important;
+      color: inherit !important;
+      letter-spacing: 0 !important;
+    }
+    .material-icons,
+    .MuiListItemIcon-root .material-icons {
+      @include kit-menu-icon;
+      margin: 0 !important;
+    }
+    .MuiListItemIcon-root {
+      min-width: 0 !important;
+    }
+    .mat-mdc-menu-submenu-icon {
+      width: 16px;
+      height: 16px;
+      margin-left: auto;
+      fill: var(--text-muted);
+    }
+    &:hover:not([disabled]),
+    &.Mui-focusVisible {
+      background: var(--hover-bg) !important;
+    }
+    &.active,
+    &[aria-checked='true'] {
+      background: var(--primary-color-light) !important;
+      color: var(--primary-color) !important;
+      font-weight: 600;
+      .material-icons {
+        color: var(--primary-color);
+      }
+    }
+    &.danger,
+    &.menu-danger,
+    &.mat-warn {
+      color: var(--error-color) !important;
+      .material-icons {
+        color: var(--error-color) !important;
+      }
+      &:hover:not([disabled]),
+      &.Mui-focusVisible {
+        background: var(--error-color-light) !important;
+      }
+    }
+    &[disabled] {
+      opacity: 0.4;
+    }
+    // Neutralise le voile d'état Material (le survol est géré ci-dessus).
+    .MuiTouchRipple-root {
+      display: none;
+    }
+  }
+  .MuiDivider-root {
+    @include kit-menu-sep;
+    display: block;
+  }
+  .menu-caption,
+  .menu-header,
+  .kit-menu-head {
+    @include kit-menu-head;
+  }
+}
+
+// Champ maison sans espacement propre (le .form-field parent gère libellé et aide).
+// Champ maison sans espacement propre (le .form-field parent gère libellé et aide).
+.form-field.kit-field {
+  gap: 0;
+}
+
+// ── Champs (_legacy.scss) ──
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .field-box {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    background: var(--mat-sys-surface-container-high, var(--hover-bg));
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-m);
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+    transition: all 0.2s ease;
+
+    input,
+    textarea,
+    select {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text-primary);
+      width: 100%;
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+      &:disabled {
+        color: var(--text-muted);
+        cursor: default;
+      }
+    }
+
+    &:focus-within {
+      background: var(--card-bg);
+      border-color: var(--mat-sys-primary, var(--primary-color));
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--mat-sys-primary, var(--primary-color)) 15%, transparent);
+    }
+
+    &.is-disabled {
+      opacity: 0.65;
+    }
+
+    > .material-icons {
+      flex-shrink: 0;
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: var(--mat-sys-on-surface-variant, var(--text-secondary));
+    }
+
+    > .MuiCircularProgress-root,
+    > mat-progress-spinner {
+      flex-shrink: 0;
+    }
+
+    button[mat-icon-button],
+    > .MuiIconButton-root {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      --mdc-icon-button-state-layer-size: 32px;
+
+      .material-icons {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    &.textarea-box {
+      height: auto;
+      padding: var(--space-3) var(--space-3);
+      align-items: flex-start;
+
+      textarea {
+        resize: vertical;
+        min-height: 40px;
+        line-height: 1.4;
+        padding-top: 2px;
+      }
+    }
+
+    // mat-select : même typo que le déclencheur de app-searchable-select
+    &.select-box {
+      padding: 0 var(--space-2) 0 var(--space-3);
+      mat-select,
+      .mat-mdc-select {
+        width: 100%;
+        --mat-select-trigger-text-font: 'Inter', sans-serif;
+        --mat-select-trigger-text-size: 14px;
+        --mat-select-trigger-text-weight: 500;
+        --mat-select-enabled-trigger-text-color: var(--text-primary);
+        --mat-select-placeholder-text-color: var(--text-muted);
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+      }
+      .mat-mdc-select-placeholder {
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+    }
+
+    // mat-date-range-input dans une field-box (même rendu que le date picker)
+    mat-date-range-input,
+    .mat-date-range-input {
+      flex: 1;
+      min-width: 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+    .mat-date-range-input-separator {
+      color: var(--text-muted);
+    }
+  }
+}
+
+.field-hint {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+
+.field-error {
+  display: block;
+  font-size: 11px;
+  color: var(--error-color);
+  margin-top: var(--space-1);
+}
+
+// ── Badges (_legacy.scss) ──
+// ─── Badges ────────────────────────────────────────────────────
+.m3-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-m);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+
+  .material-icons {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  &.success {
+    background: var(--success-color-light);
+    color: var(--tone-success-text);
+  }
+  &.warning {
+    background: var(--warning-color-light);
+    color: var(--tone-warning-text);
+  }
+  &.error {
+    background: var(--error-color-light);
+    color: var(--tone-error-text);
+  }
+  &.info {
+    background: var(--info-color-light);
+    color: var(--tone-info-text);
+  }
+  &.purple {
+    background: var(--purple-color-light);
+    color: var(--tone-purple-text);
+  }
+  &.cyan {
+    background: var(--cyan-color-light);
+    color: var(--tone-cyan-text);
+    .material-icons {
+      color: var(--tone-cyan-icon);
+    }
+  }
+  &.neutral,
+  &.default {
+    background: var(--mat-sys-surface-container-high, var(--hover-bg));
+    color: var(--text-secondary);
+  }
+}
