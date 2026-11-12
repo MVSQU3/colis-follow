@@ -5,6 +5,7 @@ import {
   schemaChangementStatut,
   schemaCreationColis,
   schemaModificationIdentifiant,
+  schemaReportDate,
 } from './colis.js';
 
 const valide = {
@@ -205,5 +206,55 @@ describe('schemaChangementStatut', () => {
     const r = schemaChangementStatut.safeParse({ statut: 'EXPEDIE', confirmation: 'oui' });
     expect(r.success).toBe(false);
     expect(chemins(r)).toContain('confirmation');
+  });
+});
+
+describe('schemaReportDate', () => {
+  const report = { nouvelleDate: '2026-12-20', raison: 'Retard au port de départ' };
+
+  it('accepte une nouvelle date et une raison valides', () => {
+    const r = schemaReportDate.safeParse(report);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toEqual(report);
+  });
+
+  it('retire les espaces autour de la raison', () => {
+    const r = schemaReportDate.safeParse({ ...report, raison: '  Grève au port  ' });
+    expect(r.success && r.data.raison).toBe('Grève au port');
+  });
+
+  it.each([
+    ['absente', undefined],
+    ['vide', ''],
+    ['faite d’espaces', '   '],
+  ])('refuse une raison %s sur le champ raison', (_nom, raison) => {
+    const r = schemaReportDate.safeParse({ nouvelleDate: report.nouvelleDate, raison });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('raison');
+  });
+
+  it('refuse une raison de plus de 500 caractères', () => {
+    const r = schemaReportDate.safeParse({ ...report, raison: 'a'.repeat(501) });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('raison');
+  });
+
+  it('accepte une raison de 500 caractères', () => {
+    expect(schemaReportDate.safeParse({ ...report, raison: 'a'.repeat(500) }).success).toBe(true);
+  });
+
+  it.each(['', '20/12/2026', '2026-13-01', '2026-02-30', 'demain'])(
+    'refuse la nouvelle date invalide « %s » sur le champ nouvelleDate',
+    (nouvelleDate) => {
+      const r = schemaReportDate.safeParse({ ...report, nouvelleDate });
+      expect(r.success).toBe(false);
+      expect(chemins(r)).toContain('nouvelleDate');
+    },
+  );
+
+  it('refuse une nouvelle date absente', () => {
+    const r = schemaReportDate.safeParse({ raison: report.raison });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('nouvelleDate');
   });
 });
