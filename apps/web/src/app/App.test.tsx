@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('Page d’exemple', () => {
   it('affiche la marque, la navigation, le titre et le bouton', async () => {
     renderApp('/');
-    expect(screen.getAllByText('colis-follow').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('colis-follow')).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /Accueil/ })).toHaveAttribute('href', '/');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' }),
@@ -24,7 +24,7 @@ describe('Page d’exemple', () => {
     renderApp('/');
     expect(document.body).toHaveClass('light');
     const primaryClair = document.body.style.getPropertyValue('--mat-sys-primary');
-    await userEvent.click(screen.getByRole('button', { name: 'Changer de thème' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer de thème' }));
     expect(document.body).toHaveClass('dark');
     expect(document.body.style.getPropertyValue('--mat-sys-primary')).not.toBe(primaryClair);
     await userEvent.click(screen.getByRole('button', { name: 'Changer de thème' }));

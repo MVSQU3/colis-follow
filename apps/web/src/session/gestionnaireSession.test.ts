@@ -4,7 +4,7 @@ import { CLIENT, erreur, installerReseau, session, UTILISATEUR } from '../test/r
 import { creerGestionnaireSession } from './gestionnaireSession';
 
 afterEach(() => vi.unstubAllGlobals());
-const IDS = { telephone: '+22507070707', motDePasse: 'motdepasse1' };
+const IDS = { telephone: '+2250707070707', motDePasse: 'motdepasse1' };
 const non401 = erreur(401, 'Authentification requise.');
 const rejeu = (corps: unknown) => (a: { entetes: Record<string, string> }) =>
   a.entetes.authorization === 'Bearer jeton-2' ? { corps } : non401;

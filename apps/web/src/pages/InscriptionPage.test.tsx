@@ -8,14 +8,19 @@ afterEach(() => vi.unstubAllGlobals());
 
 const SANS_SESSION = erreur(401, 'Session expirée ou invalide. Reconnectez-vous.');
 
+/** userEvent.type refuse une chaîne vide : on ne saisit que les valeurs non vides. */
+async function saisir(champ: HTMLElement, valeur: string) {
+  if (valeur) await userEvent.type(champ, valeur);
+}
+
 async function remplir(v: { nom?: string; entreprise?: string; tel?: string; mdp?: string }) {
-  await userEvent.type(await screen.findByLabelText('Nom'), v.nom ?? '');
-  await userEvent.type(screen.getByLabelText('Entreprise'), v.entreprise ?? '');
-  await userEvent.type(screen.getByLabelText('Téléphone'), v.tel ?? '');
-  await userEvent.type(screen.getByLabelText('Mot de passe'), v.mdp ?? '');
+  await saisir(await screen.findByLabelText('Nom'), v.nom ?? '');
+  await saisir(screen.getByLabelText('Entreprise'), v.entreprise ?? '');
+  await saisir(screen.getByLabelText('Téléphone'), v.tel ?? '');
+  await saisir(screen.getByLabelText('Mot de passe'), v.mdp ?? '');
   await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 }
-const VALIDE = { nom: 'Awa', entreprise: 'Awa Fret', tel: '+22507070707', mdp: 'motdepasse1' };
+const VALIDE = { nom: 'Awa', entreprise: 'Awa Fret', tel: '+2250707070707', mdp: 'motdepasse1' };
 
 describe('Page d’inscription', () => {
   it('affiche le formulaire en français avec un lien vers la connexion', async () => {
@@ -60,7 +65,7 @@ describe('Page d’inscription', () => {
       role: 'TRANSITAIRE',
       nom: 'Awa',
       nomEntreprise: 'Awa Fret',
-      telephone: '+22507070707',
+      telephone: '+2250707070707',
       motDePasse: 'motdepasse1',
     });
     expect(appel.entetes['x-client']).toBe('web');

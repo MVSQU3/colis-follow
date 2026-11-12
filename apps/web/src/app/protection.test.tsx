@@ -53,7 +53,7 @@ describe('Protection des pages', () => {
       },
     });
     const { router } = renderApp('/');
-    await userEvent.type(await screen.findByLabelText('Téléphone'), '+22507070707');
+    await userEvent.type(await screen.findByLabelText('Téléphone'), '+2250707070707');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse1');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(

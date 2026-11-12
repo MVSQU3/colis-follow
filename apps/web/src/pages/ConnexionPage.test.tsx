@@ -8,9 +8,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 const SANS_SESSION = erreur(401, 'Session expirée ou invalide. Reconnectez-vous.');
 
+/** userEvent.type refuse une chaîne vide : on ne saisit que les valeurs non vides. */
+async function saisir(champ: HTMLElement, valeur: string) {
+  if (valeur) await userEvent.type(champ, valeur);
+}
+
 async function remplir(telephone: string, motDePasse: string) {
-  await userEvent.type(await screen.findByLabelText('Téléphone'), telephone);
-  await userEvent.type(screen.getByLabelText('Mot de passe'), motDePasse);
+  await saisir(await screen.findByLabelText('Téléphone'), telephone);
+  await saisir(screen.getByLabelText('Mot de passe'), motDePasse);
   await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 }
 
@@ -43,12 +48,12 @@ describe('Page de connexion', () => {
       'POST /auth/connexion': session(),
     });
     renderApp('/connexion');
-    await remplir('+22507070707', 'motdepasse1');
+    await remplir('+2250707070707', 'motdepasse1');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' }),
     ).toBeInTheDocument();
     const [appel] = r.appels('POST /auth/connexion');
-    expect(appel.corps).toEqual({ telephone: '+22507070707', motDePasse: 'motdepasse1' });
+    expect(appel.corps).toEqual({ telephone: '+2250707070707', motDePasse: 'motdepasse1' });
     expect(appel.entetes['x-client']).toBe('web');
   });
 
@@ -58,7 +63,7 @@ describe('Page de connexion', () => {
       'POST /auth/connexion': session(),
     });
     const { router } = renderApp('/connexion?retour=/');
-    await remplir('+22507070707', 'motdepasse1');
+    await remplir('+2250707070707', 'motdepasse1');
     await screen.findByRole('heading', { level: 1, name: 'Espace transitaire' });
     expect(router.state.location.pathname).toBe('/');
   });
@@ -69,7 +74,7 @@ describe('Page de connexion', () => {
       'POST /auth/connexion': erreur(401, 'Téléphone ou mot de passe incorrect.'),
     });
     renderApp('/connexion');
-    await remplir('+22507070707', 'motdepasse1');
+    await remplir('+2250707070707', 'motdepasse1');
     expect(await screen.findByText('Téléphone ou mot de passe incorrect.')).toBeInTheDocument();
   });
 
@@ -82,7 +87,7 @@ describe('Page de connexion', () => {
       ),
     });
     renderApp('/connexion');
-    await remplir('+22507070707', 'motdepasse1');
+    await remplir('+2250707070707', 'motdepasse1');
     expect(
       await screen.findByText('Trop de tentatives de connexion. Réessayez dans 15 minutes.'),
     ).toBeInTheDocument();
@@ -96,7 +101,7 @@ describe('Page de connexion', () => {
       }),
     });
     renderApp('/connexion');
-    await remplir('+22507070707', 'motdepasse1');
+    await remplir('+2250707070707', 'motdepasse1');
     expect(await screen.findByText('Numéro de téléphone invalide.')).toBeInTheDocument();
   });
 
@@ -106,14 +111,14 @@ describe('Page de connexion', () => {
       'POST /auth/connexion': session({
         id: 'u2',
         nom: 'C',
-        telephone: '+22505050505',
+        telephone: '+2250505050505',
         role: 'CLIENT',
         nomEntreprise: null,
       }),
       'POST /auth/deconnexion': { statut: 204 },
     });
     renderApp('/connexion');
-    await remplir('+22505050505', 'motdepasse1');
+    await remplir('+2250505050505', 'motdepasse1');
     expect(await screen.findByText('Cet espace est réservé aux transitaires.')).toBeInTheDocument();
   });
 });

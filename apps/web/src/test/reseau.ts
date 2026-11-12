@@ -13,14 +13,14 @@ type Gestionnaire = Reponse | ((appel: Appel, n: number) => Reponse | Promise<Re
 export const UTILISATEUR = {
   id: 'u1',
   nom: 'Awa Diallo',
-  telephone: '+22507070707',
+  telephone: '+2250707070707',
   role: 'TRANSITAIRE' as const,
   nomEntreprise: 'Awa Fret',
 };
 export const CLIENT = {
   id: 'u2',
   nom: 'Client',
-  telephone: '+22505050505',
+  telephone: '+2250505050505',
   role: 'CLIENT' as const,
   nomEntreprise: null,
 };
