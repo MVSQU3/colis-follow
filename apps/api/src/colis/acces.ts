@@ -1,5 +1,11 @@
-import { exigeConfirmation, type EntreeCreationColis, type Statut } from '@colis-follow/shared';
-import type { PrismaClient } from '../generated/prisma/client.js';
+import {
+  exigeConfirmation,
+  normaliserTelephone,
+  type EntreeCreationColis,
+  type EntreeListeColis,
+  type Statut,
+} from '@colis-follow/shared';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { genererCodeSuivi } from './code-suivi.js';
 
 /*
@@ -19,6 +25,7 @@ const champsColis = {
   datePrevueCourante: true,
   statut: true,
   creeLe: true,
+  livreLe: true,
 } as const;
 
 /** Nombre d'essais si un code tiré existe déjà (≈ 2^49 codes : collision très improbable). */
@@ -236,4 +243,60 @@ export async function historiqueColis(
     },
   });
   return colis ? colis.evenements : null;
+}
+
+/** Nombre minimal de chiffres pour chercher une fin de numéro (évite de tout faire correspondre). */
+const CHIFFRES_MIN_RECHERCHE_TELEPHONE = 4;
+
+/** Échappe les jokers de LIKE (`%`, `_` et l'échappement `\`) : Prisma ne le fait pas pour `contains`. */
+function echapperLike(texte: string): string {
+  return texte.replace(/[\\%_]/g, (caractere) => `\\${caractere}`);
+}
+
+/** Saisie qui ressemble à un numéro de téléphone : chiffres, espaces, +, (, ), point et tiret. */
+const RESSEMBLE_A_UN_TELEPHONE = /^[\d\s+().-]+$/;
+
+/** Recherche libre : nom (partiel, sans casse), code de suivi (partiel) ou téléphone. */
+function filtreRecherche(q: string): Prisma.ColisWhereInput[] {
+  const conditions: Prisma.ColisWhereInput[] = [
+    { nomClient: { contains: echapperLike(q), mode: 'insensitive' } },
+    { codeSuivi: { contains: echapperLike(q.toUpperCase()) } },
+  ];
+  // Un code de suivi contient aussi des chiffres : le téléphone n'est cherché que pour une saisie
+  // qui ressemble à un numéro.
+  if (!RESSEMBLE_A_UN_TELEPHONE.test(q)) return conditions;
+  // Numéro complet saisi au format local ou international : comparé une fois normalisé.
+  const telephone = normaliserTelephone(q);
+  if (telephone) conditions.push({ telephoneClient: telephone });
+  // Numéro partiel (ex. les derniers chiffres) : recherché parmi les chiffres stockés.
+  const chiffres = q.replace(/\D/g, '');
+  if (chiffres.length >= CHIFFRES_MIN_RECHERCHE_TELEPHONE) {
+    conditions.push({ telephoneClient: { contains: chiffres } });
+  }
+  return conditions;
+}
+
+/** Page de colis du transitaire, filtrée et triée du plus récent au plus ancien, avec le total. */
+export async function listerColis(
+  prisma: PrismaClient,
+  transitaireId: string,
+  { statut, mode, q, page, parPage }: EntreeListeColis,
+) {
+  const where: Prisma.ColisWhereInput = {
+    transitaireId,
+    ...(statut && { statut }),
+    ...(mode && { mode }),
+    ...(q && { OR: filtreRecherche(q) }),
+  };
+  const [total, elements] = await prisma.$transaction([
+    prisma.colis.count({ where }),
+    prisma.colis.findMany({
+      where,
+      orderBy: [{ creeLe: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * parPage,
+      take: parPage,
+      select: champsColis,
+    }),
+  ]);
+  return { elements, total };
 }
