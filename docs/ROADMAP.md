@@ -119,15 +119,15 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 - **Notes techniques** : composants et thème du kit (#8) ; React Router ; client API typé avec les schémas partagés.
 - **Dépend de** : #3, #8
 
-### #10 — Web : liste des colis, détail, statut et report · [feature] · statut : à faire
+### #10 — Web : liste des colis, détail, statut et report · [feature] · statut : terminé
 
 - **US liée** : US-09, US-03, US-04
 - **Contexte** : le tableau de bord du transitaire.
 - **Critères d'acceptation** :
-  - [ ] La liste affiche filtres, recherche et colis en retard mis en évidence.
-  - [ ] Le détail affiche l'historique des statuts et des reports.
-  - [ ] Boutons pour passer au statut suivant (avec confirmation pour un saut ou un retour) et pour reporter la date avec une raison.
-  - [ ] États de chargement, d'erreur et de liste vide gérés.
+  - [x] La liste affiche filtres, recherche et colis en retard mis en évidence.
+  - [x] Le détail affiche l'historique des statuts et des reports.
+  - [x] Boutons pour passer au statut suivant (avec confirmation pour un saut ou un retour) et pour reporter la date avec une raison.
+  - [x] États de chargement, d'erreur et de liste vide gérés.
 - **Notes techniques** : appelle les routes des issues #5, #6 et #7.
 - **Dépend de** : #5, #6, #7, #9
 

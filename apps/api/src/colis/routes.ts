@@ -16,9 +16,11 @@ import {
   changerStatut,
   creerColis,
   historiqueColis,
+  lireColis,
   listerColis,
   modifierIdentifiantTransport,
   reporterDate,
+  reportsColis,
 } from './acces.js';
 
 export const MESSAGE_DATE_PASSEE = 'La date prévue ne peut pas être dans le passé.';
@@ -76,6 +78,15 @@ export async function routesColisTransitaire(
       page: entree.page,
       parPage: entree.parPage,
     };
+  });
+
+  app.get('/colis/:id', async (requete) => {
+    const parametres = schemaParametresColis.safeParse(requete.params);
+    if (!parametres.success) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+    const colis = await lireColis(prisma, requete.user.sub, parametres.data.id);
+    // Colis d'un autre transitaire et colis inexistant : même réponse.
+    if (!colis) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+    return formaterColis(colis);
   });
 
   app.post('/colis', async (requete, reponse) => {
@@ -171,5 +182,17 @@ export async function routesColisTransitaire(
     const historique = await historiqueColis(prisma, requete.user.sub, parametres.data.id);
     if (!historique) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
     return historique;
+  });
+
+  app.get('/colis/:id/reports', async (requete) => {
+    const parametres = schemaParametresColis.safeParse(requete.params);
+    if (!parametres.success) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+    const reports = await reportsColis(prisma, requete.user.sub, parametres.data.id);
+    if (!reports) throw new ErreurHttp(404, MESSAGE_COLIS_INTROUVABLE);
+    return reports.map((report) => ({
+      ...report,
+      ancienneDate: jourUtc(report.ancienneDate),
+      nouvelleDate: jourUtc(report.nouvelleDate),
+    }));
   });
 }

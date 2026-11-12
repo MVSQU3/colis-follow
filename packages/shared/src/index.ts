@@ -5,3 +5,4 @@ export * from './auth.js';
 export * from './colis.js';
 export * from './retard.js';
 export * from './erreurs.js';
+export * from './reponses.js';

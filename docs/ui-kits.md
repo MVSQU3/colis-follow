@@ -23,7 +23,7 @@ Voir l'ADR 0007. Les kits `pinpan-studio` sont des applications de démonstratio
 | Styles globaux (extraits) | `styles/_kit-base.scss` (nouveau) | Extraits de `_kit-components.scss` (menus, `.kit-field`) et de `_legacy.scss` (`.form-field`, `.field-box`, `.field-hint`, `.field-error`, `.m3-badge`), plus `.kit-outline-field` (repris de `account-dialogs.scss`). `styles/index.scss` réécrit. |
 | Tests | `theme/ThemeModeProvider.test.tsx`, `theme/toneInk.test.ts`, `components/navigation/paginatorPages.test.ts`, `test/setup.ts`, `test/renderApp.tsx` | Imports explicites de vitest ; mock chart.js retiré ; `renderApp` réécrit sur les routes de colis-follow. |
 
-Propres à colis-follow (pas dans le kit) : `app/{App.tsx, AppLayout.tsx, routes.tsx, navigation.ts}`, `pages/AccueilPage.tsx`, `main.tsx`, `components/kit.test.tsx`, `app/App.test.tsx`, `guards.test.ts`.
+Propres à colis-follow (pas dans le kit) : `app/{App.tsx, AppLayout.tsx, routes.tsx, navigation.ts}`, `pages/AccueilPage.tsx`, `pages/Colis*.tsx`, `pages/colis/`, `api/colis.ts`, `main.tsx`, `components/kit.test.tsx`, `app/App.test.tsx`, `guards.test.ts`.
 
 ### Non copié
 
