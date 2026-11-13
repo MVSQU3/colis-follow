@@ -166,17 +166,17 @@ Couverture du PRD : M1 = US-01 (transitaire), US-02, US-03, US-04, US-09 · M2 =
 
 Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un colis est enregistré avec son numéro, le rattache avec son code, suit son statut, son historique et son retard, puis le consulte en mode avion.
 
-### #29 — Rattachement d'un colis par code (API) · [feature] · statut : à faire
+### #29 — Rattachement d'un colis par code (API) · [feature] · statut : terminé
 
 - **US liée** : US-06
 - **Contexte** : un client ne voit un colis qu'après avoir saisi son code de suivi (ADR 0003). On lui indique seulement combien de colis portent son numéro.
 - **Critères d'acceptation** :
-  - [ ] `GET /client/colis/en-attente` renvoie `{ nombre }` : colis non rattachés dont le téléphone du client (normalisé) est celui du compte, sans aucun détail.
-  - [ ] `POST /client/colis/rattachement { code }` avec un code valide et libre : lien créé, le colis est renvoyé (201). Le code est accepté sans tenir compte de la casse ni des espaces.
-  - [ ] Code inconnu ou déjà rattaché à un autre compte : même statut et même message générique. Code déjà rattaché au compte lui-même : réponse sans erreur (idempotent).
-  - [ ] Deux clients qui saisissent le même code en même temps : un seul gagne (contrainte d'unicité sur `ColisLien.colisId`), l'autre reçoit le message générique.
-  - [ ] Après 5 codes erronés consécutifs, la saisie est bloquée 15 minutes pour ce compte (429), même avec un bon code ; une limite de débit par IP s'ajoute.
-  - [ ] Un transitaire ne peut pas appeler ces routes (403).
+  - [x] `GET /client/colis/en-attente` renvoie `{ nombre }` : colis non rattachés dont le téléphone du client (normalisé) est celui du compte, sans aucun détail.
+  - [x] `POST /client/colis/rattachement { code }` avec un code valide et libre : lien créé, le colis est renvoyé (201). Le code est accepté sans tenir compte de la casse ni des espaces.
+  - [x] Code inconnu ou déjà rattaché à un autre compte : même statut et même message générique. Code déjà rattaché au compte lui-même : réponse sans erreur (idempotent).
+  - [x] Deux clients qui saisissent le même code en même temps : un seul gagne (contrainte d'unicité sur `ColisLien.colisId`), l'autre reçoit le message générique.
+  - [x] Après 5 codes erronés consécutifs, la saisie est bloquée 15 minutes pour ce compte (429), même avec un bon code ; une limite de débit par IP s'ajoute.
+  - [x] Un transitaire ne peut pas appeler ces routes (403).
 - **Notes techniques** : schémas zod dans shared ; compteur d'échecs en base sur le modèle d'`EchecConnexion` (réservation atomique de la tentative) → migration à valider. Pas de comparaison entre le téléphone du compte et celui du colis : le code suffit (ADR 0003, flux « Rattachement » de l'architecture).
 - **Dépend de** : —
 
