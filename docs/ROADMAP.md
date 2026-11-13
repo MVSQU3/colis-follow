@@ -204,15 +204,15 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : dépendances via `npx expo install` (ajout à valider) ; confirmation de l'utilisateur pour réutiliser le kit mobile (sans licence) ; nom et icône de l'app dans `app.json`.
 - **Dépend de** : —
 
-### #32 — Mobile : client API et session · [tech] · statut : à faire
+### #32 — Mobile : client API et session · [tech] · statut : terminé
 
 - **US liée** : US-01
 - **Contexte** : appels authentifiés depuis le mobile, sans cookie (ADR 0006).
 - **Critères d'acceptation** :
-  - [ ] Jeton d'accès en mémoire, jeton de renouvellement dans SecureStore ; la session est restaurée à l'ouverture de l'app.
-  - [ ] Un 401 déclenche un renouvellement puis rejoue la requête une fois ; les renouvellements passent par une file unique (sinon l'API voit un rejeu et révoque toutes les sessions).
-  - [ ] Toute erreur devient une erreur typée (statut, message, champs), avec un état « serveur injoignable » distinct.
-  - [ ] Tests unitaires du client et de la file de renouvellement.
+  - [x] Jeton d'accès en mémoire, jeton de renouvellement dans SecureStore ; la session est restaurée à l'ouverture de l'app.
+  - [x] Un 401 déclenche un renouvellement puis rejoue la requête une fois ; les renouvellements passent par une file unique (sinon l'API voit un rejeu et révoque toutes les sessions).
+  - [x] Toute erreur devient une erreur typée (statut, message, champs), avec un état « serveur injoignable » distinct.
+  - [x] Tests unitaires du client et de la file de renouvellement.
 - **Notes techniques** : URL de l'API dans `EXPO_PUBLIC_API_URL` (`.env.example`) ; en dev sur téléphone, l'API doit écouter sur le réseau local.
 - **Dépend de** : #31
 
