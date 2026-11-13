@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  calculerRetard,
   estDatePassee,
   jourUtc,
   MESSAGE_DATE_PASSEE,
@@ -9,11 +8,11 @@ import {
   schemaListeColis,
   schemaModificationIdentifiant,
   schemaReportDate,
-  type Statut,
 } from '@colis-follow/shared';
 import { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { ErreurHttp, valider } from '../erreurs.js';
+import { aujourdhuiUtc, formaterColis } from './format.js';
 import {
   changerStatut,
   creerColis,
@@ -38,31 +37,6 @@ export const MESSAGE_DATE_CONCURRENTE =
   'La date prévue du colis a changé entre-temps : rechargez-le puis réessayez.';
 
 const schemaParametresColis = z.object({ id: z.uuid() });
-
-/** Jour courant en UTC (« AAAA-MM-JJ ») : référence des dates prévues et du retard. */
-function aujourdhuiUtc(): string {
-  return jourUtc(new Date());
-}
-
-/** Dates @db.Date renvoyées au format « AAAA-MM-JJ », avec le retard calculé (RG-02). */
-function formaterColis<
-  C extends {
-    statut: Statut;
-    datePrevueInitiale: Date;
-    datePrevueCourante: Date;
-    livreLe: Date | null;
-  },
->(colis: C, aujourdhui = aujourdhuiUtc()) {
-  const dates = {
-    datePrevueInitiale: jourUtc(colis.datePrevueInitiale),
-    datePrevueCourante: jourUtc(colis.datePrevueCourante),
-  };
-  return {
-    ...colis,
-    ...dates,
-    retard: calculerRetard({ ...dates, statut: colis.statut, livreLe: colis.livreLe }, aujourdhui),
-  };
-}
 
 /** Routes colis du transitaire, enregistrées dans l'espace transitaire (rôle déjà contrôlé). */
 export async function routesColisTransitaire(

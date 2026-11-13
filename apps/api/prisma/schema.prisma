@@ -42,11 +42,12 @@ model User {
   nomEntreprise  String?
   creeLe         DateTime @default(now()) @db.Timestamptz(3)
 
-  colis         Colis[]           @relation("ColisTransitaire")
-  liens         ColisLien[]
-  evenements    EvenementStatut[]
-  reports       ReportDate[]
-  refreshTokens RefreshToken[]
+  colis             Colis[]            @relation("ColisTransitaire")
+  liens             ColisLien[]
+  evenements        EvenementStatut[]
+  reports           ReportDate[]
+  refreshTokens     RefreshToken[]
+  echecRattachement EchecRattachement?
 }
 
 model Colis {
@@ -75,6 +76,8 @@ model Colis {
   lien        ColisLien?
 
   @@index([transitaireId])
+  /// Décompte des colis en attente de rattachement par téléphone du client.
+  @@index([telephoneClient])
 }
 
 model EvenementStatut {
@@ -139,4 +142,14 @@ model EchecConnexion {
   echecs         Int       @default(0)
   bloqueJusquA   DateTime? @db.Timestamptz(3)
   dernierEchecLe DateTime  @default(now()) @db.Timestamptz(3)
+}
+
+/// Codes de suivi erronés consécutifs par compte client (ADR 0003) : 5 échecs → blocage.
+model EchecRattachement {
+  clientId       String    @id @db.Uuid
+  echecs         Int       @default(0)
+  bloqueJusquA   DateTime? @db.Timestamptz(3)
+  dernierEchecLe DateTime  @default(now()) @db.Timestamptz(3)
+
+  client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
 }

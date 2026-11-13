@@ -48,6 +48,13 @@ const schemaConfig = z.object({
     .optional()
     .transform((v) => (v ? Number(v) : 10))
     .refine((n) => n > 0, 'AUTH_LIMITE_PAR_MINUTE doit être un entier positif'),
+  /** Requêtes par minute et par IP sur POST /client/colis/rattachement (10 par défaut). */
+  RATTACHEMENT_LIMITE_PAR_MINUTE: z
+    .string()
+    .regex(/^\d*$/, 'RATTACHEMENT_LIMITE_PAR_MINUTE doit être un entier positif')
+    .optional()
+    .transform((v) => (v ? Number(v) : 10))
+    .refine((n) => n > 0, 'RATTACHEMENT_LIMITE_PAR_MINUTE doit être un entier positif'),
 });
 
 export type Config = z.infer<typeof schemaConfig>;
