@@ -21,3 +21,19 @@ jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
   const Icon = ({ name }) => require('react').createElement(Text, null, name);
   return { __esModule: true, default: Icon };
 });
+
+/* expo-secure-store en mémoire ; `__vider()` remet le coffre à zéro entre deux tests. */
+jest.mock('expo-secure-store', () => {
+  const coffre = new Map();
+  return {
+    getItemAsync: jest.fn(async (cle) => (coffre.has(cle) ? coffre.get(cle) : null)),
+    setItemAsync: jest.fn(async (cle, valeur) => {
+      coffre.set(cle, valeur);
+    }),
+    deleteItemAsync: jest.fn(async (cle) => {
+      coffre.delete(cle);
+    }),
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WHEN_UNLOCKED_THIS_DEVICE_ONLY',
+    __vider: () => coffre.clear(),
+  };
+});
