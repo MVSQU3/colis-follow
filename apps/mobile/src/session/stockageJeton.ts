@@ -1,3 +1,5 @@
+import * as SecureStore from 'expo-secure-store';
+
 /** Stockage du seul jeton de renouvellement (SecureStore). Le jeton d'accès n'y va jamais. */
 export interface StockageJeton {
   lire(): Promise<string | null>;
@@ -8,13 +10,7 @@ export interface StockageJeton {
 export const CLE_JETON_RENOUVELLEMENT = 'colis-follow.jeton-renouvellement';
 
 export const stockageSecurise: StockageJeton = {
-  async lire() {
-    throw new Error('non implémenté');
-  },
-  async ecrire() {
-    throw new Error('non implémenté');
-  },
-  async effacer() {
-    throw new Error('non implémenté');
-  },
+  lire: () => SecureStore.getItemAsync(CLE_JETON_RENOUVELLEMENT),
+  ecrire: (jeton) => SecureStore.setItemAsync(CLE_JETON_RENOUVELLEMENT, jeton),
+  effacer: () => SecureStore.deleteItemAsync(CLE_JETON_RENOUVELLEMENT),
 };

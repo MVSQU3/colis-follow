@@ -14,6 +14,6 @@ export class ErreurApi extends Error {
   }
 
   get estInjoignable(): boolean {
-    throw new Error('non implémenté');
+    return this.statut === 0;
   }
 }

@@ -1,5 +1,9 @@
-import type { Session } from './SessionProvider';
+import { useContext } from 'react';
+
+import { SessionContext, type Session } from './SessionProvider';
 
 export function useSession(): Session {
-  throw new Error('non implémenté');
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession doit être utilisé dans un SessionProvider.');
+  return session;
 }
