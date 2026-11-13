@@ -9,7 +9,7 @@ export type Appel = {
 };
 export type Reponse = { statut?: number; corps?: unknown; texte?: string };
 type Gestionnaire =
-  Reponse | ((appel: Appel, n: number) => Reponse | Promise<Reponse>) | 'reseau' | 'suspendu';
+  Reponse | ((appel: Appel, n: number) => Reponse | 'reseau' | Promise<Reponse | 'reseau'>) | 'reseau' | 'suspendu';
 
 export const UTILISATEUR = {
   id: 'u2',
@@ -61,12 +61,14 @@ export function installerReseau(routes: Record<string, Gestionnaire>) {
         init.signal?.addEventListener('abort', () => ko(new Error('Aborted')));
       });
     }
-    const rep: Reponse =
+    const resultat: Reponse | 'reseau' =
       g === undefined
         ? { statut: 500, corps: { message: `route non simulée ${cle}` } }
         : typeof g === 'function'
           ? await g(appel, compteurs[cle])
           : g;
+    if (resultat === 'reseau') throw new TypeError('Network request failed');
+    const rep = resultat;
     const statut = rep.statut ?? 200;
     if (statut === 204) return new Response(null, { status: 204 });
     return new Response(rep.texte ?? JSON.stringify(rep.corps ?? {}), { status: statut });

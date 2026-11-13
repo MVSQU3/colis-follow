@@ -113,7 +113,19 @@ describe('connecter / inscrire', () => {
 
 async function connectee(routes: Parameters<typeof installerReseau>[0], initial = 'r0') {
   const s = stockageMemoire(initial);
-  const r = installerReseau({ 'POST /auth/renouvellement': reponseAuth('a0', 'r1'), ...routes });
+  // Le 1er renouvellement (la restauration) répond toujours a0/r1 ; les suivants utilisent la surcharge.
+  const surcharge = routes['POST /auth/renouvellement'];
+  const r = installerReseau({
+    ...routes,
+    'POST /auth/renouvellement': (appel, n) =>
+      n === 1 || surcharge === undefined
+        ? reponseAuth('a0', 'r1')
+        : typeof surcharge === 'function'
+          ? surcharge(appel, n - 1)
+          : surcharge === 'suspendu'
+            ? new Promise<never>(() => {})
+            : surcharge,
+  });
   const g = creerGestionnaireSession({ stockage: s.stockage });
   await g.restaurer();
   r.journal.length = 0;

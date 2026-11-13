@@ -6,7 +6,7 @@ import type { EtatSession, GestionnaireSession } from './gestionnaireSession';
 import { SessionProvider } from './SessionProvider';
 import { useSession } from './useSession';
 
-function faux(final: EtatSession): GestionnaireSession {
+function faux(final: EtatSession, liberer?: Promise<void>): GestionnaireSession {
   let etat: EtatSession = 'chargement';
   const ecouteurs = new Set<() => void>();
   return {
@@ -17,6 +17,7 @@ function faux(final: EtatSession): GestionnaireSession {
       return () => ecouteurs.delete(e);
     },
     restaurer: jest.fn(async () => {
+      await liberer;
       etat = final;
       ecouteurs.forEach((e) => e());
       return final;
@@ -36,7 +37,7 @@ function Sonde() {
 describe('SessionProvider', () => {
   it("restaure la session au montage puis expose connecté et l'utilisateur", async () => {
     const g = faux('connecte');
-    render(
+    await render(
       <SessionProvider gestionnaire={g}>
         <Sonde />
       </SessionProvider>,
@@ -46,17 +47,20 @@ describe('SessionProvider', () => {
   });
 
   it('expose chargement puis déconnecté', async () => {
-    render(
-      <SessionProvider gestionnaire={faux('deconnecte')}>
+    let liberer!: () => void;
+    const fin = new Promise<void>((ok) => (liberer = ok));
+    await render(
+      <SessionProvider gestionnaire={faux('deconnecte', fin)}>
         <Sonde />
       </SessionProvider>,
     );
     expect(screen.getByText('chargement|personne')).toBeTruthy();
+    liberer();
     await waitFor(() => expect(screen.getByText('deconnecte|personne')).toBeTruthy());
   });
 
-  it('useSession hors du provider lève une erreur', () => {
+  it('useSession hors du provider lève une erreur', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Sonde />)).toThrow();
+    await expect(render(<Sonde />)).rejects.toThrow();
   });
 });
