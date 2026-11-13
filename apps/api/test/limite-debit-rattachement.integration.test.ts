@@ -56,4 +56,11 @@ describe('limite de débit par IP sur le rattachement', () => {
     for (let i = 0; i < 4; i++) await tenter('203.0.113.22', jeton);
     expect((await tenter('203.0.113.23', jeton)).statusCode).toBe(404);
   });
+
+  it('IPv6 : les adresses d’un même /64 partagent la limite', async () => {
+    const jeton = await jetonClient();
+    for (let i = 1; i <= 3; i++) await tenter(`2001:db8:0:1::${i}`, jeton);
+    expect((await tenter('2001:db8:0:1:ffff::9', jeton)).statusCode).toBe(429);
+    expect((await tenter('2001:db8:0:2::1', jeton)).statusCode).toBe(404);
+  });
 });

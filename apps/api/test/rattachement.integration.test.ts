@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { fermerPrisma, prisma } from '../src/db/client.js';
+import { effacerEchecs } from '../src/rattachement/blocage.js';
 import { reinitialiserBase } from './db.js';
 
 const app = buildApp();
@@ -212,6 +213,26 @@ describe('critère 2 : rattachement par code valide et libre', () => {
     expect(lien?.clientId).toBe(aid);
   });
 
+  it('ne renvoie au client ni le nom ni le téléphone du destinataire (champs figés)', async () => {
+    const { tid, a } = await contexte();
+    const c = await colisEnBase(tid);
+    const res = await rattacher(c.codeSuivi, a.jetonAcces);
+    expect(Object.keys(res.json()).sort()).toEqual(
+      [
+        'codeSuivi',
+        'creeLe',
+        'datePrevueCourante',
+        'datePrevueInitiale',
+        'id',
+        'identifiantTransport',
+        'livreLe',
+        'mode',
+        'retard',
+        'statut',
+      ].sort(),
+    );
+  });
+
   it('accepte le code en minuscules avec des espaces', async () => {
     const { tid, a } = await contexte();
     const c = await colisEnBase(tid);
@@ -276,13 +297,15 @@ describe('critère 3 : message générique et idempotence', () => {
     expect(await nombreLiens(c.id)).toBe(1);
   });
 
-  it('un rattachement idempotent compte comme un succès (remet le compteur à zéro)', async () => {
+  it('un rattachement idempotent ne remet pas le compteur à zéro (sinon blocage contournable)', async () => {
     const { tid, a, aid } = await contexte();
     const c = await colisEnBase(tid);
     await rattacher(c.codeSuivi, a.jetonAcces);
     for (let i = 0; i < 4; i++) await rattacher(codeAleatoire(), a.jetonAcces);
     expect((await rattacher(c.codeSuivi, a.jetonAcces)).statusCode).toBe(200);
-    expect((await ligneEchecs(aid))?.echecs ?? 0).toBe(0);
+    expect((await ligneEchecs(aid))?.echecs).toBe(4);
+    expect((await rattacher(codeAleatoire(), a.jetonAcces)).statusCode).toBe(404);
+    expect((await rattacher(c.codeSuivi, a.jetonAcces)).statusCode).toBe(429);
   });
 });
 
@@ -390,6 +413,14 @@ describe('critère 5 : blocage après 5 codes erronés', () => {
     for (let i = 0; i < 6; i++) await echouer(a.jetonAcces);
     expect((await echouer(a.jetonAcces)).statusCode).toBe(429);
     expect((await rattacher(c.codeSuivi, b.jetonAcces)).statusCode).toBe(201);
+  });
+
+  it('un succès qui finit après la pose du blocage ne l’efface pas', async () => {
+    const { aid } = await contexte();
+    const fin = new Date(Date.now() + 10 * 60 * 1000);
+    await prisma.$executeRaw`INSERT INTO "EchecRattachement" ("clientId", "echecs", "bloqueJusquA") VALUES (${aid}::uuid, 0, ${fin})`;
+    await effacerEchecs(prisma, aid);
+    expect((await ligneEchecs(aid))?.bloqueJusquA?.getTime()).toBe(fin.getTime());
   });
 });
 
