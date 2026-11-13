@@ -1,3 +1,4 @@
+import { PALETTE_ORDER } from '../theme/generated/palettes';
 import { useThemeStore } from './themeStore';
 
 beforeEach(() => useThemeStore.setState({ paletteId: 'cyan', mode: 'system' }));
@@ -15,8 +16,10 @@ describe('préférences de thème', () => {
   });
 
   it('setPalette change la palette', () => {
-    useThemeStore.getState().setPalette('cyan');
-    expect(useThemeStore.getState().paletteId).toBe('cyan');
+    const autre = PALETTE_ORDER.find((id) => id !== 'cyan');
+    if (!autre) throw new Error('une seule palette');
+    useThemeStore.getState().setPalette(autre);
+    expect(useThemeStore.getState().paletteId).toBe(autre);
   });
 
   it('une palette inconnue enregistrée est rejetée au rechargement', () => {

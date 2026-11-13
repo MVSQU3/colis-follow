@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { Icon, Menu, TouchableRipple } from 'react-native-paper';
+import { Icon, TouchableRipple } from 'react-native-paper';
 
-import { compact, decimal1, number } from '../../core/format';
+import { decimal1, number } from '../../core/format';
 import { MIN_TOUCH, font, radius, space, tabular, useKitTheme, withAlpha } from '../../theme';
 import { KitChip } from '../core/Toggles';
 import { InputChip } from '../inputs/Selects';
-import { FormFieldLabel } from '../inputs/TextField';
 
 /**
  * `<app-otp-input>` (`OtpInput` Flutter) : cases individuelles portées par un champ invisible —
@@ -141,110 +140,6 @@ export function NumberStepper({
         ) : null}
       </Text>
       {btn('mi:add', value < max, Math.min(max, value + step), `Augmenter ${accessibilityLabel}`)}
-    </View>
-  );
-}
-
-const digitsOf = (s: string) => s.replace(/\D/g, '').slice(0, 15);
-
-/** `<app-currency-input>` : montant à séparateurs de milliers, devise, raccourcis (`CurrencyInput` Flutter). */
-export function CurrencyInput({
-  initial,
-  onChange,
-  currency = 'FCFA',
-  currencies = ['FCFA', 'EUR', 'USD'],
-  presets = [],
-  label,
-}: {
-  initial?: number;
-  onChange: (amount: number | null, currency: string) => void;
-  currency?: string;
-  currencies?: string[];
-  presets?: number[];
-  label?: string;
-}) {
-  const { kit } = useKitTheme();
-  const [text, setText] = useState(initial === undefined ? '' : number(initial));
-  const [cur, setCur] = useState(currency);
-  const [menu, setMenu] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const amount = (t: string) => (digitsOf(t) ? Number(digitsOf(t)) : null);
-  const set = (t: string, c = cur) => {
-    const d = digitsOf(t);
-    const next = d ? number(Number(d)) : '';
-    setText(next);
-    onChange(amount(next), c);
-  };
-  const field = (
-    <View
-      style={[
-        styles.money,
-        {
-          backgroundColor: kit.fieldBg,
-          borderColor: focused ? kit.primary : kit.border,
-          borderWidth: focused ? 1.5 : 1,
-        },
-      ]}
-    >
-      <Icon source="mi:payments" size={22} color={kit.textSecondary} />
-      <TextInput
-        value={text}
-        onChangeText={(t) => set(t)}
-        keyboardType="number-pad"
-        placeholder="0"
-        placeholderTextColor={kit.textMuted}
-        selectionColor={kit.primary}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        accessibilityLabel={label ?? `Montant en ${cur}`}
-        style={[styles.moneyInput, { color: kit.textPrimary }]}
-      />
-      {currencies.length < 2 ? (
-        <Text style={[styles.currency, { color: kit.textSecondary }]}>{cur}</Text>
-      ) : (
-        <Menu
-          visible={menu}
-          onDismiss={() => setMenu(false)}
-          anchor={
-            <TouchableRipple
-              onPress={() => setMenu(true)}
-              borderless
-              accessibilityRole="button"
-              accessibilityLabel={`Devise : ${cur}`}
-              style={styles.curBtn}
-            >
-              <View style={styles.row}>
-                <Text style={[styles.currency, { color: kit.primary }]}>{cur}</Text>
-                <Icon source="mi:arrow-drop-down" size={24} color={kit.primary} />
-              </View>
-            </TouchableRipple>
-          }
-        >
-          {currencies.map((c) => (
-            <Menu.Item
-              key={c}
-              title={c}
-              onPress={() => {
-                setMenu(false);
-                setCur(c);
-                onChange(amount(text), c);
-              }}
-            />
-          ))}
-        </Menu>
-      )}
-    </View>
-  );
-  return (
-    <View style={styles.gap8}>
-      {label ? <FormFieldLabel label={label}>{field}</FormFieldLabel> : field}
-      {presets.length ? (
-        <View style={styles.wrap6}>
-          {presets.map((p) => (
-            <KitChip key={p} label={compact(p)} onPress={() => set(String(p))} />
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -577,29 +472,6 @@ const styles = StyleSheet.create({
   stepBtn: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   stepValue: { ...font('700', 16), ...tabular, textAlign: 'center' },
   stepUnit: font('500', 12),
-  money: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s3,
-    minHeight: 52,
-    borderRadius: radius.input,
-    paddingLeft: space.s3,
-    paddingRight: space.s1,
-  },
-  moneyInput: {
-    ...font('700', 18),
-    ...tabular,
-    flex: 1,
-    textAlign: 'right',
-    paddingVertical: space.s3,
-  },
-  currency: { ...font('700', 14), paddingHorizontal: space.s2 },
-  curBtn: {
-    minHeight: MIN_TOUCH,
-    justifyContent: 'center',
-    paddingLeft: space.s1,
-    borderRadius: radius.sm,
-  },
   star: { paddingHorizontal: 1, borderRadius: 999 },
   starStatic: { paddingHorizontal: 1 },
   ratingLabel: { ...font('600', 14), marginLeft: 10 },

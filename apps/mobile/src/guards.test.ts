@@ -70,6 +70,10 @@ describe('garde-fous du kit UI mobile', () => {
     expect(lignesQuiContiennent(sources, /expo-clipboard/)).toEqual([]);
   });
 
+  it('aucun montant ni devise en v1 (CLAUDE.md) : ni CurrencyInput ni fcfa', () => {
+    expect(lignesQuiContiennent(sources, /CurrencyInput|\bfcfa\b|\bFCFA\b/)).toEqual([]);
+  });
+
   it('utilise Expo Router : plus d’App.tsx ni d’index.ts, point d’entrée expo-router/entry', () => {
     expect(existsSync(join(ROOT, 'App.tsx'))).toBe(false);
     expect(existsSync(join(ROOT, 'index.ts'))).toBe(false);

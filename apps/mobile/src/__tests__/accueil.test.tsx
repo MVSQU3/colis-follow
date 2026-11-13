@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useThemeStore } from '../store/themeStore';
+import { PALETTES } from '../theme/generated/palettes';
 import { KitThemeProvider } from '../theme/KitThemeProvider';
 import { useKitTheme } from '../theme/useKitTheme';
 import Accueil from '../app/index';
@@ -15,6 +16,9 @@ const metrics = {
 function ModeRendu() {
   return <Text testID="mode-rendu">{useKitTheme().dark ? 'sombre' : 'clair'}</Text>;
 }
+
+const fondDeLaPage = () =>
+  StyleSheet.flatten(screen.getByTestId('accueil').props.style).backgroundColor;
 
 const renderPage = async () =>
   await render(
@@ -40,6 +44,7 @@ describe('page d’accueil', () => {
   it('s’affiche en thème clair', async () => {
     await renderPage();
     expect(screen.getByTestId('mode-rendu').props.children).toBe('clair');
+    expect(fondDeLaPage()).toBe(PALETTES.cyan.light.background);
   });
 
   it('s’affiche en thème sombre', async () => {
@@ -47,6 +52,7 @@ describe('page d’accueil', () => {
     await renderPage();
     expect(screen.getByText('Colis Follow')).toBeTruthy();
     expect(screen.getByTestId('mode-rendu').props.children).toBe('sombre');
+    expect(fondDeLaPage()).toBe(PALETTES.cyan.dark.background);
   });
 
   it('presser « Sombre » passe le thème en sombre, « Clair » le remet en clair', async () => {

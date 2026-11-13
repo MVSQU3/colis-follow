@@ -52,8 +52,8 @@ Pages de catalogue et d'exemple (`features/`), données factices (`data/static/`
 | Zone | Fichiers | Modifications |
 |---|---|---|
 | Thème | `theme/{generated/palettes.ts, generated/tokens.ts, buildTheme.ts, colors.ts, fonts.ts, tokens.ts, tone.ts, typography.ts, useKitTheme.ts, KitThemeProvider.tsx, index.ts}`, `store/themeStore.ts` | Police de marque TT Wellingtons retirée (`fonts.ts` : rôle `brand` supprimé ; `typography.ts` : style `brand` supprimé). `swatches.ts` non copié. |
-| Socle | `core/{format.ts, snack.tsx}`, `mobile/{KitIconButton.tsx, haptics.ts, useReducedMotion.ts, useSheetGesture.ts, useBackClose.ts, KeyboardSafe.tsx, Decorative.tsx, index.ts}` | `snack` : `copy` (presse-papiers) et `demoAction` retirés, plus d'`expo-clipboard`. |
-| Formulaires | `components/inputs/{TextField, Choice, Selects, DateTime}.tsx`, `components/fields/BasicFields.tsx`, `components/core/Toggles.tsx` | `BasicFields` : `CopyField` retiré (presse-papiers). |
+| Socle | `core/{format.ts, snack.tsx}`, `mobile/{KitIconButton.tsx, haptics.ts, useReducedMotion.ts, useSheetGesture.ts, useBackClose.ts, KeyboardSafe.tsx, Decorative.tsx, index.ts}` | `snack` : `copy` (presse-papiers) et `demoAction` retirés, plus d'`expo-clipboard`. `format` : `fcfa` retiré (aucun montant en v1). |
+| Formulaires | `components/inputs/{TextField, Choice, Selects, DateTime}.tsx`, `components/fields/BasicFields.tsx`, `components/core/Toggles.tsx` | `BasicFields` : `CopyField` (presse-papiers) et `CurrencyInput` (aucun montant en v1) retirés. |
 | Listes | `components/core/{Button, Card, Skeleton, States, Avatars, Badges, Layout}.tsx` | `Button` : commentaire citant une couleur remplacé par le nom du jeton (garde-fou). |
 | Retours | `components/feedback/Feedback.tsx`, `components/overlays/{Overlays, Dialogs}.tsx` | `Feedback` : `UploadQueue` (progression simulée sur `DEMO_FILES`) retiré. |
 | Index | `components/index.ts` | Réécrit : n'exporte que les fichiers copiés. |
@@ -66,7 +66,7 @@ Pages et routes de démonstration (`app/` sauf la racine), catalogue et galeries
 
 ### Règles
 
-- Aucune couleur en dur dans `src/` hors de `src/theme/` (hexadécimal, `rgb()`, `hsl()`, commentaires compris) : vérifié par `src/guards.test.ts`, qui contrôle aussi l'absence de démo et de modules non retenus.
+- Aucune couleur en dur dans `src/` hors de `src/theme/` (hexadécimal, `rgb()`, `hsl()`, commentaires compris) : vérifié par `src/guards.test.ts`, qui contrôle aussi l'absence de démo, de modules non retenus et de montants (`CurrencyInput`, `fcfa`).
 - Aucun fichier de test dans `src/app/` : Expo Router traite chaque fichier comme une route et l'embarquerait dans le bundle (garde-fou dans `guards.test.ts`). Les tests d'écrans vont dans `src/__tests__/`.
 - `src/theme/generated/` est un fichier généré : ni lint, ni Prettier.
 - Code formaté avec le Prettier du projet (largeur 100, le kit est en 120) : comparer au kit avec `git diff --ignore-all-space` ou après formatage.

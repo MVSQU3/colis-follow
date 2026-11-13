@@ -33,7 +33,6 @@ export {
   type KitTextFieldProps,
 } from './inputs/TextField';
 export {
-  CurrencyInput,
   NumberStepper,
   OtpInput,
   PasswordField,

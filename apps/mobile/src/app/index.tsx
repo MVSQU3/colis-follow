@@ -21,6 +21,7 @@ export default function Accueil() {
 
   return (
     <ScrollView
+      testID="accueil"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={[
         styles.page,

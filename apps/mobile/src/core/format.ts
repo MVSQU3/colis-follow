@@ -37,9 +37,6 @@ export function decimal1(v: number): string {
   return `${v < 0 ? '-' : ''}${group(int)},${dec}`;
 }
 
-/** `1 250 000 FCFA` */
-export const fcfa = (v: number): string => `${number(v)} FCFA`;
-
 /** `55,8 M` — montants compacts des KPI. */
 export function compact(v: number): string {
   if (Math.abs(v) >= 1e9) return `${decimal1(v / 1e9)} Md`;
