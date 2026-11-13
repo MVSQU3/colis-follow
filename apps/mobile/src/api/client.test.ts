@@ -112,3 +112,30 @@ describe('appelerApi', () => {
     expect(e.message).toBe(MESSAGE_INJOIGNABLE);
   });
 });
+
+describe('revue #32', () => {
+  it('transforme une réponse 2xx illisible (portail captif) en ErreurApi', async () => {
+    installerReseau({ 'GET /x': { statut: 200, texte: '<html>Wi-Fi</html>' } });
+    const e = await capter(appelerApi('/x'));
+    expect(e).toBeInstanceOf(ErreurApi);
+    expect(e.statut).toBe(200);
+    expect(e.message).toBe(MESSAGE_PAR_DEFAUT);
+  });
+
+  describe('hors développement', () => {
+    const global_ = globalThis as unknown as { __DEV__: boolean };
+    const dev = global_.__DEV__;
+    afterEach(() => {
+      global_.__DEV__ = dev;
+    });
+    it('refuse une URL en clair (http)', () => {
+      global_.__DEV__ = false;
+      expect(() => urlApi()).toThrow();
+    });
+    it('accepte une URL https', () => {
+      global_.__DEV__ = false;
+      process.env.EXPO_PUBLIC_API_URL = 'https://api.exemple.test/';
+      expect(urlApi()).toBe('https://api.exemple.test');
+    });
+  });
+});

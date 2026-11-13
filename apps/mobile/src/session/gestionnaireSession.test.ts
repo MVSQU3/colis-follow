@@ -268,3 +268,126 @@ describe('deconnecter', () => {
     expect(g.utilisateur()).toBeNull();
   });
 });
+
+describe('revue #32 : robustesse de la rotation', () => {
+  it("garde le nouveau jeton en mémoire et n'envoie jamais l'ancien si SecureStore échoue", async () => {
+    let valeur: string | null = 'r0';
+    const stockage: StockageJeton = {
+      lire: async () => valeur,
+      ecrire: async () => {
+        throw new Error('trousseau verrouillé');
+      },
+      effacer: async () => {
+        valeur = null;
+      },
+    };
+    const r = installerReseau({
+      'POST /auth/renouvellement': (_a, n) => reponseAuth(`a${n}`, `r${n}`),
+      'GET /colis': (a) =>
+        a.entetes['authorization'] === 'Bearer a2' ? { corps: ['ok'] } : erreur(401, 'Expiré'),
+    });
+    const g = creerGestionnaireSession({ stockage });
+    await expect(g.restaurer()).resolves.toBe('connecte');
+    expect(valeur).toBeNull();
+    await expect(g.requeteProtegee('/colis')).resolves.toEqual(['ok']);
+    const envoyes = r.appels('POST /auth/renouvellement').map((a) => a.corps);
+    expect(envoyes).toEqual([{ jetonRenouvellement: 'r0' }, { jetonRenouvellement: 'r1' }]);
+  });
+
+  it("efface le stockage si la réponse ne contient pas de jeton de renouvellement", async () => {
+    const s = stockageMemoire('r0');
+    installerReseau({
+      'POST /auth/renouvellement': {
+        statut: 200,
+        corps: { utilisateur: UTILISATEUR, jetonAcces: 'a1' },
+      },
+    });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    await expect(g.restaurer()).resolves.toBe('connecte');
+    expect(s.valeur()).toBeNull();
+  });
+
+  it('un 400 au renouvellement efface la session', async () => {
+    const s = stockageMemoire('r0');
+    installerReseau({ 'POST /auth/renouvellement': erreur(400, 'Jeton invalide') });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    await expect(g.restaurer()).resolves.toBe('deconnecte');
+    expect(s.valeur()).toBeNull();
+  });
+
+  it("un 403 (proxy) au renouvellement n'efface pas le jeton", async () => {
+    const s = stockageMemoire('r0');
+    installerReseau({ 'POST /auth/renouvellement': erreur(403, 'Interdit') });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    await expect(g.restaurer()).resolves.toBe('injoignable');
+    expect(s.valeur()).toBe('r0');
+  });
+
+  it('restaurer() sur une session connectée, réseau coupé, garde la session', async () => {
+    const { g } = await connectee({});
+    installerReseau({ 'POST /auth/renouvellement': 'reseau' });
+    await expect(g.restaurer()).resolves.toBe('connecte');
+    expect(g.utilisateur()).toEqual(UTILISATEUR);
+  });
+});
+
+describe('revue #32 : connexion et file', () => {
+  it("une connexion pendant un renouvellement qui finit en 401 reste ouverte", async () => {
+    const s = stockageMemoire('r0');
+    let liberer: () => void = () => {};
+    const attente = new Promise<void>((ok) => (liberer = ok));
+    installerReseau({
+      'POST /auth/renouvellement': async () => {
+        await attente;
+        return erreur(401, 'Révoqué');
+      },
+      'POST /auth/connexion': reponseAuth('aL', 'rL'),
+    });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    const restauration = g.restaurer();
+    const connexion = g.connecter({ telephone: '+2250505050505', motDePasse: 'secret123' });
+    await pause(5);
+    liberer();
+    await Promise.all([restauration, connexion]);
+    expect(g.etat()).toBe('connecte');
+    expect(s.valeur()).toBe('rL');
+  });
+
+  it('déconnexion puis connexion immédiate : la nouvelle session survit', async () => {
+    const { s, r, g } = await connectee({
+      'POST /auth/deconnexion': async () => {
+        await pause(10);
+        return { statut: 204 };
+      },
+      'POST /auth/connexion': reponseAuth('aL', 'rL'),
+    });
+    const deconnexion = g.deconnecter();
+    const connexion = g.connecter({ telephone: '+2250505050505', motDePasse: 'secret123' });
+    await Promise.all([deconnexion, connexion]);
+    expect(r.appels('POST /auth/deconnexion')[0]!.corps).toEqual({ jetonRenouvellement: 'r1' });
+    expect(g.etat()).toBe('connecte');
+    expect(s.valeur()).toBe('rL');
+  });
+
+  it("se déconnecte même si l'effacement de SecureStore échoue", async () => {
+    installerReseau({
+      'POST /auth/renouvellement': reponseAuth('a0', 'r1'),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    let valeur: string | null = 'r0';
+    const g = creerGestionnaireSession({
+      stockage: {
+        lire: async () => valeur,
+        ecrire: async (j) => {
+          valeur = j;
+        },
+        effacer: async () => {
+          throw new Error('Keystore indisponible');
+        },
+      },
+    });
+    await g.restaurer();
+    await expect(g.deconnecter()).resolves.toBeUndefined();
+    expect(g.etat()).toBe('deconnecte');
+  });
+});

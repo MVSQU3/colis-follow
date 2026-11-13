@@ -43,7 +43,7 @@ Monorepo pnpm : `apps/api` (Fastify + Prisma), `apps/web` (React + Vite), `apps/
 
 En développement, le web (`http://localhost:5173`) relaie `/auth`, `/transitaire` et `/client` vers l'API (`http://localhost:3000`) : lancez les deux avec `pnpm dev`. Le transitaire crée son compte sur `/inscription`.
 
-Mobile : copiez `apps/mobile/.env.example` vers `apps/mobile/.env` et renseignez `EXPO_PUBLIC_API_URL` avec l'adresse du PC sur le réseau local (ex. `http://192.168.1.20:3000`, pas `localhost`). L'API écoute sur `0.0.0.0` par défaut ; autorisez le port 3000 dans le pare-feu. Relancez Expo après toute modification du `.env`.
+Mobile : copiez `apps/mobile/.env.example` vers `apps/mobile/.env` et renseignez `EXPO_PUBLIC_API_URL` avec l'adresse du PC sur le réseau local (ex. `http://192.168.1.20:3000`, pas `localhost`). L'API écoute sur `0.0.0.0` par défaut ; autorisez le port 3000 dans le pare-feu pour le profil réseau « Privé » seulement (jamais sur un Wi-Fi public), ou mettez `HOST=127.0.0.1` quand le téléphone n'est pas utilisé. Hors développement, l'URL doit être en `https://` (l'app refuse sinon). Relancez Expo après toute modification du `.env`.
 
 ## Tests de l'API
 

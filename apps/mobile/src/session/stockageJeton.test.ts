@@ -10,7 +10,9 @@ describe('stockageSecurise', () => {
   });
   it('écrit et relit le jeton sous la clé SecureStore dédiée', async () => {
     await stockageSecurise.ecrire('r1');
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(CLE_JETON_RENOUVELLEMENT, 'r1');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(CLE_JETON_RENOUVELLEMENT, 'r1', {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
     await expect(stockageSecurise.lire()).resolves.toBe('r1');
   });
   it('efface le jeton', async () => {

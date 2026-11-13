@@ -30,14 +30,24 @@ export interface DependancesSession {
   stockage?: StockageJeton;
 }
 
-/** Statuts du renouvellement qui signifient « session perdue » (jeton expiré, révoqué ou invalide). */
-const SESSION_PERDUE = new Set([400, 401, 403]);
+/**
+ * Statuts du renouvellement qui signifient « session perdue » : l'API ne renvoie que 401 (jeton
+ * expiré ou révoqué) ou 400 (jeton invalide). Un 403 ne peut venir que d'un intermédiaire.
+ */
+const SESSION_PERDUE = new Set([400, 401]);
+
+/**
+ * Délai du renouvellement, plus long qu'une requête ordinaire : abandonner une réponse que le
+ * serveur a déjà produite laisserait un jeton consommé, et son rejeu révoquerait toutes les sessions.
+ */
+export const DELAI_RENOUVELLEMENT_MS = 30_000;
 
 /**
  * Session mobile du client. Le jeton d'accès reste en mémoire ; le jeton de renouvellement vit
  * dans SecureStore. L'API fait tourner ce jeton à chaque renouvellement et révoque toutes les
- * sessions si un jeton déjà consommé revient : renouvellements et déconnexion passent donc par
- * une file unique, et le nouveau jeton est stocké avant toute autre requête.
+ * sessions si un jeton déjà consommé revient : renouvellements, ouvertures de session et
+ * déconnexion passent donc par une file unique. Le dernier jeton reçu est aussi gardé en mémoire
+ * (source prioritaire) : si SecureStore refuse l'écriture, l'ancien jeton est effacé, jamais renvoyé.
  */
 export function creerGestionnaireSession({
   stockage = stockageSecurise,
@@ -45,6 +55,7 @@ export function creerGestionnaireSession({
   let etat: EtatSession = 'chargement';
   let utilisateur: UtilisateurPublic | null = null;
   let jeton: string | null = null;
+  let jetonRenouvellement: string | null = null;
   let file: Promise<unknown> = Promise.resolve();
   let renouvellementEnCours: Promise<string | null> | null = null;
   const ecouteurs = new Set<() => void>();
@@ -64,19 +75,35 @@ export function creerGestionnaireSession({
     return resultat;
   };
 
+  const effacerStockage = () => stockage.effacer().catch(() => undefined);
+
   const ouvrir = async (reponse: ReponseAuth): Promise<UtilisateurPublic> => {
-    if (reponse.jetonRenouvellement) await stockage.ecrire(reponse.jetonRenouvellement);
+    jetonRenouvellement = reponse.jetonRenouvellement ?? null;
+    if (!jetonRenouvellement) {
+      // Pas de nouveau jeton : l'ancien, peut-être consommé, ne doit pas rester.
+      await effacerStockage();
+    } else {
+      try {
+        await stockage.ecrire(jetonRenouvellement);
+      } catch {
+        // SecureStore indisponible : le jeton reste en mémoire pour cette exécution.
+        await effacerStockage();
+      }
+    }
     definir('connecte', reponse.utilisateur, reponse.jetonAcces);
     return reponse.utilisateur;
   };
 
   const fermer = async () => {
-    await stockage.effacer();
+    jetonRenouvellement = null;
     definir('deconnecte', null, null);
+    await effacerStockage();
   };
 
+  const lireJetonRenouvellement = async () => jetonRenouvellement ?? (await stockage.lire());
+
   const tacheRenouvellement = async (): Promise<string | null> => {
-    const stocke = await stockage.lire();
+    const stocke = await lireJetonRenouvellement();
     if (!stocke) {
       definir('deconnecte', null, null);
       return null;
@@ -85,6 +112,7 @@ export function creerGestionnaireSession({
       const reponse = await appelerApi<ReponseAuth>('/auth/renouvellement', {
         methode: 'POST',
         corps: { jetonRenouvellement: stocke },
+        delaiMs: DELAI_RENOUVELLEMENT_MS,
       });
       await ouvrir(reponse);
       return reponse.jetonAcces;
@@ -120,35 +148,40 @@ export function creerGestionnaireSession({
     },
 
     async restaurer() {
+      // Déjà connecté (ex. « Réessayer ») : rien à restaurer, pas de rotation inutile.
+      if (etat === 'connecte') return etat;
       try {
         await renouveler();
       } catch {
-        // Serveur injoignable (ou en erreur) : jeton conservé, session à vérifier plus tard.
-        definir('injoignable', null, null);
+        // Serveur injoignable ou indisponible (5xx, 429) : jeton conservé, session à vérifier
+        // plus tard. Une session ouverte entre-temps (connexion) n'est pas touchée.
+        if (etat === 'chargement' || etat === 'injoignable') definir('injoignable', null, null);
       }
       return etat;
     },
 
     async connecter(entree) {
-      return ouvrir(
-        await appelerApi<ReponseAuth>('/auth/connexion', { methode: 'POST', corps: entree }),
-      );
+      const reponse = await appelerApi<ReponseAuth>('/auth/connexion', {
+        methode: 'POST',
+        corps: entree,
+      });
+      // Après un renouvellement ou une déconnexion en cours, qui écraseraient sinon cette session.
+      return enFile(() => ouvrir(reponse));
     },
 
     async inscrire(entree) {
-      return ouvrir(
-        await appelerApi<ReponseAuth>('/auth/inscription', {
-          methode: 'POST',
-          corps: { role: 'CLIENT', ...entree },
-        }),
-      );
+      const reponse = await appelerApi<ReponseAuth>('/auth/inscription', {
+        methode: 'POST',
+        corps: { role: 'CLIENT', ...entree },
+      });
+      return enFile(() => ouvrir(reponse));
     },
 
     deconnecter() {
       // Dans la file : jamais en même temps qu'un renouvellement (sinon rejeu vu par l'API).
       return enFile(async () => {
         try {
-          const stocke = await stockage.lire();
+          const stocke = await lireJetonRenouvellement();
           if (stocke) {
             await appelerApi('/auth/deconnexion', {
               methode: 'POST',

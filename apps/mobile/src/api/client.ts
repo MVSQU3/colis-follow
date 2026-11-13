@@ -42,6 +42,8 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
 
   if (reponse.status === 204) return undefined as T;
   const corps: unknown = await reponse.json().catch(() => undefined);
+  // 2xx illisible (portail captif, proxy) : erreur typée plutôt qu'un `undefined` silencieux.
+  if (reponse.ok && corps === undefined) throw new ErreurApi(reponse.status, MESSAGE_PAR_DEFAUT);
   if (!reponse.ok) {
     const erreur = (corps ?? {}) as Partial<ReponseErreurApi>;
     throw new ErreurApi(

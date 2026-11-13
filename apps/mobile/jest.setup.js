@@ -33,6 +33,7 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (cle) => {
       coffre.delete(cle);
     }),
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WHEN_UNLOCKED_THIS_DEVICE_ONLY',
     __vider: () => coffre.clear(),
   };
 });
