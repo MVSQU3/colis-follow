@@ -5,3 +5,4 @@ coverage
 pnpm-lock.yaml
 docs
 .claude
+apps/mobile/src/theme/generated

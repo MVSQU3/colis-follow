@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useThemeStore } from '../store/themeStore';
 import { KitThemeProvider } from '../theme/KitThemeProvider';
 import { useKitTheme } from '../theme/useKitTheme';
-import Accueil from './index';
+import Accueil from '../app/index';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

@@ -77,6 +77,14 @@ describe('garde-fous du kit UI mobile', () => {
     expect(pkg.main).toBe('expo-router/entry');
   });
 
+  it('aucun test dans src/app : Expo Router en ferait des routes embarquées dans le bundle', () => {
+    const testsDansApp = allFiles
+      .filter(isTest)
+      .map(rel)
+      .filter((f) => f.startsWith('app/'));
+    expect(testsDansApp).toEqual([]);
+  });
+
   it('app.json : thème automatique, nom, slug et schéma de l’application', () => {
     const { expo } = JSON.parse(readFileSync(join(ROOT, 'app.json'), 'utf8')) as {
       expo: Record<string, unknown>;
