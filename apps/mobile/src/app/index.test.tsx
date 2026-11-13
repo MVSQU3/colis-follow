@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { useThemeStore } from '../store/themeStore';
+import { KitThemeProvider } from '../theme/KitThemeProvider';
+import { useKitTheme } from '../theme/useKitTheme';
+import Accueil from './index';
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+function ModeRendu() {
+  return <Text testID="mode-rendu">{useKitTheme().dark ? 'sombre' : 'clair'}</Text>;
+}
+
+const renderPage = async () =>
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <KitThemeProvider>
+        <Accueil />
+        <ModeRendu />
+      </KitThemeProvider>
+    </SafeAreaProvider>,
+  );
+
+beforeEach(() => useThemeStore.setState({ mode: 'light', paletteId: 'cyan' }));
+
+describe('page d’accueil', () => {
+  it('affiche le titre « Colis Follow » et les trois choix de mode', async () => {
+    await renderPage();
+    expect(screen.getByText('Colis Follow')).toBeTruthy();
+    expect(screen.getByText('Clair')).toBeTruthy();
+    expect(screen.getByText('Sombre')).toBeTruthy();
+    expect(screen.getByText('Système')).toBeTruthy();
+  });
+
+  it('s’affiche en thème clair', async () => {
+    await renderPage();
+    expect(screen.getByTestId('mode-rendu').props.children).toBe('clair');
+  });
+
+  it('s’affiche en thème sombre', async () => {
+    useThemeStore.setState({ mode: 'dark' });
+    await renderPage();
+    expect(screen.getByText('Colis Follow')).toBeTruthy();
+    expect(screen.getByTestId('mode-rendu').props.children).toBe('sombre');
+  });
+
+  it('presser « Sombre » passe le thème en sombre, « Clair » le remet en clair', async () => {
+    await renderPage();
+    await fireEvent.press(screen.getByText('Sombre'));
+    expect(useThemeStore.getState().mode).toBe('dark');
+    expect(screen.getByTestId('mode-rendu').props.children).toBe('sombre');
+    await fireEvent.press(screen.getByText('Clair'));
+    expect(useThemeStore.getState().mode).toBe('light');
+    expect(screen.getByTestId('mode-rendu').props.children).toBe('clair');
+  });
+
+  it('presser « Système » enregistre le mode système', async () => {
+    await renderPage();
+    await fireEvent.press(screen.getByText('Système'));
+    expect(useThemeStore.getState().mode).toBe('system');
+  });
+});
