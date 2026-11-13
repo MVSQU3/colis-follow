@@ -18,6 +18,20 @@ export const UTILISATEUR = {
   role: 'CLIENT' as const,
   nomEntreprise: null,
 };
+export const TRANSITAIRE = {
+  id: 'u1',
+  nom: 'Transitaire',
+  telephone: '+2250101010101',
+  role: 'TRANSITAIRE' as const,
+  nomEntreprise: 'Trans SA',
+};
+export const reponseAuthTransitaire = (
+  jetonAcces: string,
+  jetonRenouvellement: string,
+): Reponse => ({
+  statut: 200,
+  corps: { utilisateur: TRANSITAIRE, jetonAcces, jetonRenouvellement },
+});
 export const reponseAuth = (jetonAcces: string, jetonRenouvellement: string): Reponse => ({
   statut: 200,
   corps: { utilisateur: UTILISATEUR, jetonAcces, jetonRenouvellement },

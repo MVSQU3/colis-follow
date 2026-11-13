@@ -1,5 +1,12 @@
-import { ErreurApi, MESSAGE_INJOIGNABLE } from '../api/erreurs';
-import { erreur, installerReseau, reponseAuth, restaurerReseau, UTILISATEUR } from '../test/reseau';
+import { ErreurApi, MESSAGE_INJOIGNABLE, MESSAGE_RESERVE_CLIENTS } from '../api/erreurs';
+import {
+  erreur,
+  installerReseau,
+  reponseAuth,
+  reponseAuthTransitaire,
+  restaurerReseau,
+  UTILISATEUR,
+} from '../test/reseau';
 import { creerGestionnaireSession } from './gestionnaireSession';
 import type { StockageJeton } from './stockageJeton';
 
@@ -419,5 +426,53 @@ describe('revue #32 : connexion et file', () => {
     await capter(g.requeteProtegee('/colis'));
     const envoyes = r.appels('POST /auth/renouvellement').map((a) => a.corps);
     expect(envoyes).toEqual([{ jetonRenouvellement: 'r0' }, { jetonRenouvellement: 'r1' }]);
+  });
+});
+
+describe('#33 : compte transitaire refusé', () => {
+  const identifiants = { telephone: '+2250101010101', motDePasse: 'secret123' };
+
+  it('connexion : rejette en 403 avec le message réservé aux clients', async () => {
+    installerReseau({
+      'POST /auth/connexion': reponseAuthTransitaire('aT', 'rT'),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g = creerGestionnaireSession({ stockage: stockageMemoire().stockage });
+    const e = await capter(g.connecter(identifiants));
+    expect(e).toBeInstanceOf(ErreurApi);
+    expect(e.statut).toBe(403);
+    expect(e.message).toBe('Cette application est réservée aux clients.');
+    expect(MESSAGE_RESERVE_CLIENTS).toBe('Cette application est réservée aux clients.');
+  });
+
+  it('connexion : révoque le jeton reçu, ne le stocke jamais et reste déconnecté', async () => {
+    const s = stockageMemoire();
+    const r = installerReseau({
+      'POST /auth/connexion': reponseAuthTransitaire('aT', 'rT'),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    await capter(g.connecter(identifiants));
+    expect(r.appels('POST /auth/deconnexion')).toHaveLength(1);
+    expect(r.appels('POST /auth/deconnexion')[0]!.corps).toEqual({ jetonRenouvellement: 'rT' });
+    expect(s.ecritures).toEqual([]);
+    expect(s.valeur()).toBeNull();
+    expect(g.etat()).toBe('deconnecte');
+    expect(g.utilisateur()).toBeNull();
+  });
+
+  it('renouvellement : restaurer() résout déconnecté, révoque et vide le stockage', async () => {
+    const s = stockageMemoire('r0');
+    const r = installerReseau({
+      'POST /auth/renouvellement': reponseAuthTransitaire('aT', 'rT'),
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    const g = creerGestionnaireSession({ stockage: s.stockage });
+    await expect(g.restaurer()).resolves.toBe('deconnecte');
+    expect(g.etat()).toBe('deconnecte');
+    expect(g.utilisateur()).toBeNull();
+    expect(r.appels('POST /auth/deconnexion')[0]!.corps).toEqual({ jetonRenouvellement: 'rT' });
+    expect(s.valeur()).toBeNull();
+    expect(s.ecritures).toEqual([]);
   });
 });

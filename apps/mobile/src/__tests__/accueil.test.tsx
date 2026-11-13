@@ -6,7 +6,9 @@ import { useThemeStore } from '../store/themeStore';
 import { PALETTES } from '../theme/generated/palettes';
 import { KitThemeProvider } from '../theme/KitThemeProvider';
 import { useKitTheme } from '../theme/useKitTheme';
-import Accueil from '../app/index';
+import AccueilEcran from '../ecrans/AccueilEcran';
+import { creerGestionnaireSession } from '../session/gestionnaireSession';
+import { SessionProvider } from '../session/SessionProvider';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -24,7 +26,9 @@ const renderPage = async () =>
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <KitThemeProvider>
-        <Accueil />
+        <SessionProvider gestionnaire={creerGestionnaireSession()}>
+          <AccueilEcran />
+        </SessionProvider>
         <ModeRendu />
       </KitThemeProvider>
     </SafeAreaProvider>,

@@ -41,17 +41,21 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "build": "expo export --platform android --output-dir dist",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest"
   },
   "jest": {
     "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
     "setupFiles": [
       "react-native-gesture-handler/jestSetup",
       "./jest.setup.js"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!(.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-paper|react-native-vector-icons|zustand))"
+      "node_modules/(?!(.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-paper|react-native-vector-icons|zustand|standard-navigation))"
     ]
   }
 }
