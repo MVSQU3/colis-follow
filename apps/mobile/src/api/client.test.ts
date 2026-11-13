@@ -113,6 +113,27 @@ describe('appelerApi', () => {
   });
 });
 
+describe('délai d’attente du blocage (429)', () => {
+  it('remplit attenteSecondes depuis l’en-tête Retry-After', async () => {
+    installerReseau({ 'POST /x': erreur(429, 'Bloqué', undefined, { 'Retry-After': '600' }) });
+    const e = await capter(appelerApi('/x', { methode: 'POST', corps: {} }));
+    expect(e.statut).toBe(429);
+    expect(e.attenteSecondes).toBe(600);
+  });
+
+  it('laisse attenteSecondes absente sans en-tête Retry-After', async () => {
+    installerReseau({ 'POST /x': erreur(429, 'Bloqué') });
+    const e = await capter(appelerApi('/x', { methode: 'POST', corps: {} }));
+    expect(e.attenteSecondes).toBeUndefined();
+  });
+
+  it('laisse attenteSecondes absente si Retry-After n’est pas un entier', async () => {
+    installerReseau({ 'POST /x': erreur(429, 'Bloqué', undefined, { 'Retry-After': 'bientôt' }) });
+    const e = await capter(appelerApi('/x', { methode: 'POST', corps: {} }));
+    expect(e.attenteSecondes).toBeUndefined();
+  });
+});
+
 describe('revue #32', () => {
   it('transforme une réponse 2xx illisible (portail captif) en ErreurApi', async () => {
     installerReseau({ 'GET /x': { statut: 200, texte: '<html>Wi-Fi</html>' } });

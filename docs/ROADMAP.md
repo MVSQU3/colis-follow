@@ -227,14 +227,14 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : validation avec les schémas zod de shared ; cibles tactiles de 48 dp.
 - **Dépend de** : #32
 
-### #34 — Mobile : rattacher un colis avec son code · [feature] · statut : à faire
+### #34 — Mobile : rattacher un colis avec son code · [feature] · statut : terminé
 
 - **US liée** : US-06
 - **Contexte** : l'écran d'accueil invite à saisir les codes des colis enregistrés avec le numéro du client.
 - **Critères d'acceptation** :
-  - [ ] Après connexion, l'app affiche « N colis enregistrés avec votre numéro » (sans détail) et invite à saisir leurs codes.
-  - [ ] Un code valide ajoute le colis à la liste ; code inconnu ou déjà pris : le message générique de l'API.
-  - [ ] Blocage (429) : message avec le délai d'attente, saisie désactivée.
+  - [x] Après connexion, l'app affiche « N colis enregistrés avec votre numéro » (sans détail) et invite à saisir leurs codes.
+  - [x] Un code valide ajoute le colis à la liste ; code inconnu ou déjà pris : le message générique de l'API.
+  - [x] Blocage (429) : message avec le délai d'attente, saisie désactivée.
 - **Dépend de** : #29, #33
 
 ### #35 — Mobile : liste et détail des colis · [feature] · statut : à faire

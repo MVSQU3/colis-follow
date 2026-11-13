@@ -9,6 +9,7 @@ import { useKitTheme } from '../theme/useKitTheme';
 import AccueilEcran from '../ecrans/AccueilEcran';
 import { creerGestionnaireSession } from '../session/gestionnaireSession';
 import { SessionProvider } from '../session/SessionProvider';
+import { installerReseau, restaurerReseau } from '../test/reseau';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -34,7 +35,15 @@ const renderPage = async () =>
     </SafeAreaProvider>,
   );
 
-beforeEach(() => useThemeStore.setState({ mode: 'light', paletteId: 'cyan' }));
+beforeEach(() => {
+  process.env.EXPO_PUBLIC_API_URL = 'http://api.test/';
+  useThemeStore.setState({ mode: 'light', paletteId: 'cyan' });
+  installerReseau({
+    'GET /client/colis/en-attente': { corps: { nombre: 0 } },
+    'GET /client/colis': { corps: { elements: [], total: 0, page: 1, parPage: 20 } },
+  });
+});
+afterEach(restaurerReseau);
 
 describe('page d’accueil', () => {
   it('affiche le titre « Colis Follow » et les trois choix de mode', async () => {

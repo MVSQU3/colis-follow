@@ -2,12 +2,13 @@ import type { FastifyError, FastifyInstance } from 'fastify';
 import { erreursParChamp } from '@colis-follow/shared';
 import type { z } from 'zod';
 
-/** Erreur métier renvoyée telle quelle au client : { message, champs? }. */
+/** Erreur métier renvoyée telle quelle au client : { message, champs? }, avec d'éventuels en-têtes. */
 export class ErreurHttp extends Error {
   constructor(
     readonly statusCode: number,
     message: string,
     readonly champs?: Record<string, string>,
+    readonly entetes?: Record<string, string>,
   ) {
     super(message);
     this.name = 'ErreurHttp';
@@ -30,6 +31,7 @@ export function enregistrerGestionErreurs(app: FastifyInstance): void {
       const corps = erreur.champs
         ? { message: erreur.message, champs: erreur.champs }
         : { message: erreur.message };
+      if (erreur.entetes) reponse.headers(erreur.entetes);
       return reponse.status(erreur.statusCode).send(corps);
     }
     const statut = erreur.statusCode ?? 500;

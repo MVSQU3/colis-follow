@@ -3,8 +3,20 @@ import { ErreurHttp } from '../erreurs.js';
 
 export const ECHECS_AVANT_BLOCAGE = 5;
 export const DUREE_BLOCAGE_MS = 15 * 60 * 1000;
-export const MESSAGE_TROP_DE_TENTATIVES =
-  'Trop de tentatives de saisie de code. Réessayez dans 15 minutes.';
+
+/** Message de blocage avec le délai restant, arrondi à la minute supérieure. */
+export function messageTropDeTentatives(secondes: number): string {
+  const minutes = Math.max(1, Math.ceil(secondes / 60));
+  return `Trop de tentatives de saisie de code. Réessayez dans ${minutes} minute${minutes > 1 ? 's' : ''}.`;
+}
+
+/** 429 du blocage : délai restant dans le message et dans l'en-tête Retry-After (secondes). */
+function erreurBlocage(secondes: number): ErreurHttp {
+  const attente = Math.max(1, Math.ceil(secondes));
+  return new ErreurHttp(429, messageTropDeTentatives(attente), undefined, {
+    'retry-after': String(attente),
+  });
+}
 
 /*
  * Codes de suivi erronés consécutifs par compte client (ADR 0003). Même algorithme que le
@@ -29,7 +41,7 @@ export async function reserverTentative(
   prisma: PrismaClient,
   clientId: string,
 ): Promise<Tentative> {
-  const [ligne] = await prisma.$queryRaw<{ echecs: number; bloque: boolean }[]>`
+  const [ligne] = await prisma.$queryRaw<{ echecs: number; bloque: boolean; restant: number }[]>`
     INSERT INTO "EchecRattachement" ("clientId", "echecs", "dernierEchecLe")
     VALUES (${clientId}::uuid, 1, now())
     ON CONFLICT ("clientId") DO UPDATE SET
@@ -37,12 +49,14 @@ export async function reserverTentative(
         THEN "EchecRattachement"."echecs" ELSE "EchecRattachement"."echecs" + 1 END,
       "dernierEchecLe" = CASE WHEN "EchecRattachement"."bloqueJusquA" > now()
         THEN "EchecRattachement"."dernierEchecLe" ELSE now() END
-    RETURNING "echecs", COALESCE("bloqueJusquA" > now(), false) AS "bloque"`;
+    RETURNING "echecs", COALESCE("bloqueJusquA" > now(), false) AS "bloque",
+      COALESCE(EXTRACT(EPOCH FROM ("bloqueJusquA" - now())), 0)::float8 AS "restant"`;
 
-  if (!ligne || ligne.bloque) throw new ErreurHttp(429, MESSAGE_TROP_DE_TENTATIVES);
+  if (!ligne) throw erreurBlocage(DUREE_BLOCAGE_MS / 1000);
+  if (ligne.bloque) throw erreurBlocage(ligne.restant);
   if (ligne.echecs > ECHECS_AVANT_BLOCAGE) {
     await bloquer(prisma, clientId);
-    throw new ErreurHttp(429, MESSAGE_TROP_DE_TENTATIVES);
+    throw erreurBlocage(DUREE_BLOCAGE_MS / 1000);
   }
   return { rang: ligne.echecs };
 }
