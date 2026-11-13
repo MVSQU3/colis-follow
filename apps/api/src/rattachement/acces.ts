@@ -1,22 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { estViolationUnicite } from '../colis/acces.js';
-
-/**
- * Champs renvoyés au client, listés un à un : ni le nom ni le téléphone du destinataire
- * (un code transmis à un tiers ne les révèle pas), et aucun champ ajouté plus tard pour le
- * transitaire ne sort sans être ajouté ici.
- */
-const champsColisClient = {
-  id: true,
-  codeSuivi: true,
-  mode: true,
-  identifiantTransport: true,
-  datePrevueInitiale: true,
-  datePrevueCourante: true,
-  statut: true,
-  creeLe: true,
-  livreLe: true,
-} as const;
+import { lireColisClient } from '../client/acces.js';
 
 /*
  * Couche d'accès du rattachement (ADR 0003) : le client ne lit un colis qu'à travers son
@@ -42,15 +26,7 @@ export async function compterEnAttente(
   });
 }
 
-/** Colis rattaché au client (lecture filtrée par le lien). */
-function lireColisRattache(prisma: PrismaClient, clientId: string, colisId: string) {
-  return prisma.colis.findFirst({
-    where: { id: colisId, lien: { is: { clientId } } },
-    select: champsColisClient,
-  });
-}
-
-type ColisRattache = NonNullable<Awaited<ReturnType<typeof lireColisRattache>>>;
+type ColisRattache = NonNullable<Awaited<ReturnType<typeof lireColisClient>>>;
 
 export type ResultatRattachement =
   | { type: 'cree'; colis: ColisRattache }
@@ -86,7 +62,7 @@ export async function rattacherParCode(
     }
   }
 
-  const rattache = await lireColisRattache(prisma, clientId, colis.id);
+  const rattache = await lireColisClient(prisma, clientId, colis.id);
   if (!rattache) return { type: 'refuse' };
   return { type: cree ? 'cree' : 'dejaRattache', colis: rattache };
 }

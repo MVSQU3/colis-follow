@@ -7,6 +7,7 @@ import { exigerRole, MESSAGE_NON_AUTHENTIFIE } from './auth/garde.js';
 import { champsPublics } from './auth/utilisateur.js';
 import { routesColisTransitaire } from './colis/routes.js';
 import { routesRattachement } from './rattachement/routes.js';
+import { routesColisClient } from './client/routes.js';
 
 export interface OptionsEspace {
   prisma: PrismaClient;
@@ -40,4 +41,4 @@ function espace(role: Role, routes: Routes[] = []) {
 /** Routes de l'espace transitaire (préfixe /transitaire). */
 export const espaceTransitaire = espace('TRANSITAIRE', [routesColisTransitaire]);
 /** Routes de l'espace client (préfixe /client). */
-export const espaceClient = espace('CLIENT', [routesRattachement]);
+export const espaceClient = espace('CLIENT', [routesRattachement, routesColisClient]);
