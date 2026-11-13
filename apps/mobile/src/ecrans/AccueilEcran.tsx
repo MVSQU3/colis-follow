@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KitCard, PageHeader, SegmentedToggle, type SegmentOption } from '../components';
+import { KitButton, KitCard, PageHeader, SegmentedToggle, type SegmentOption } from '../components';
+import { useSession } from '../session/useSession';
 import { useThemeStore, type ModePreference } from '../store/themeStore';
 import { space, useKitText, useKitTheme } from '../theme';
 
@@ -11,13 +13,27 @@ const MODES: SegmentOption<ModePreference>[] = [
   { value: 'system', label: 'Système', icon: 'mi:brightness-auto' },
 ];
 
-/** Page d'exemple : vérifie le thème du kit (polices, couleurs, clair / sombre) dans Expo Go. */
-export default function Accueil() {
+/**
+ * Accueil du client connecté (provisoire, en attendant la liste des colis) : apparence et
+ * déconnexion. Le retour à la connexion est fait par le layout `(protege)`.
+ */
+export default function AccueilEcran() {
   const { colors } = useKitTheme();
   const t = useKitText();
   const insets = useSafeAreaInsets();
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
+  const { utilisateur, deconnecter } = useSession();
+  const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
+
+  const seDeconnecter = async () => {
+    setDeconnexionEnCours(true);
+    try {
+      await deconnecter();
+    } finally {
+      setDeconnexionEnCours(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -37,6 +53,22 @@ export default function Accueil() {
           Choisissez le thème de l’application, ou suivez celui du téléphone.
         </Text>
         <SegmentedToggle options={MODES} value={mode} onChange={setMode} expand />
+      </KitCard>
+      <KitCard title="Compte" icon="mi:person">
+        {utilisateur ? (
+          <Text style={[t.bodySm, styles.texte]}>
+            {utilisateur.nom} · {utilisateur.telephone}
+          </Text>
+        ) : null}
+        <KitButton
+          label="Se déconnecter"
+          variant="outline"
+          icon="logout"
+          size="large"
+          expand
+          loading={deconnexionEnCours}
+          onPress={() => void seDeconnecter()}
+        />
       </KitCard>
     </ScrollView>
   );

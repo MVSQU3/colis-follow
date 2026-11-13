@@ -1,7 +1,7 @@
 import type { EntreeConnexion, ReponseAuth, UtilisateurPublic } from '@colis-follow/shared';
 
 import { appelerApi, type OptionsAppel } from '../api/client';
-import { ErreurApi, MESSAGE_SESSION_EXPIREE } from '../api/erreurs';
+import { ErreurApi, MESSAGE_RESERVE_CLIENTS, MESSAGE_SESSION_EXPIREE } from '../api/erreurs';
 import { stockageSecurise, type StockageJeton } from './stockageJeton';
 
 /** `injoignable` : jeton conservé mais serveur injoignable à l'ouverture (session non vérifiée). */
@@ -116,6 +116,30 @@ export function creerGestionnaireSession({
     await effacerStockage();
   };
 
+  /**
+   * L'app est réservée aux clients : un autre compte (transitaire) n'ouvre jamais de session. Son
+   * jeton de renouvellement est révoqué tout de suite, sans être écrit dans SecureStore. Vrai si
+   * le compte est refusé.
+   */
+  const refuserSiNonClient = async (reponse: ReponseAuth): Promise<boolean> => {
+    if (reponse.utilisateur.role === 'CLIENT') return false;
+    const recu = reponse.jetonRenouvellement;
+    if (recu) {
+      await appelerApi('/auth/deconnexion', {
+        methode: 'POST',
+        corps: { jetonRenouvellement: recu },
+      }).catch(() => undefined);
+    }
+    await fermer();
+    return true;
+  };
+
+  /** Ouvre la session d'un client ; refuse (403) tout autre compte. */
+  const ouvrirClient = async (reponse: ReponseAuth): Promise<UtilisateurPublic> => {
+    if (await refuserSiNonClient(reponse)) throw new ErreurApi(403, MESSAGE_RESERVE_CLIENTS);
+    return ouvrir(reponse);
+  };
+
   const lireJetonRenouvellement = async () =>
     jetonRenouvellement ?? (stockageCompromis ? null : await stockage.lire());
 
@@ -131,6 +155,7 @@ export function creerGestionnaireSession({
         corps: { jetonRenouvellement: stocke },
         delaiMs: DELAI_RENOUVELLEMENT_MS,
       });
+      if (await refuserSiNonClient(reponse)) return null;
       await ouvrir(reponse);
       return reponse.jetonAcces;
     } catch (erreur) {
@@ -183,7 +208,7 @@ export function creerGestionnaireSession({
         corps: entree,
       });
       // Après un renouvellement ou une déconnexion en cours, qui écraseraient sinon cette session.
-      return enFile(() => ouvrir(reponse));
+      return enFile(() => ouvrirClient(reponse));
     },
 
     async inscrire(entree) {
@@ -191,7 +216,7 @@ export function creerGestionnaireSession({
         methode: 'POST',
         corps: { role: 'CLIENT', ...entree },
       });
-      return enFile(() => ouvrir(reponse));
+      return enFile(() => ouvrirClient(reponse));
     },
 
     deconnecter() {
