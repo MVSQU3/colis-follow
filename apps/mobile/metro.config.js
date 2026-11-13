@@ -9,7 +9,7 @@ const config = getDefaultConfig(__dirname);
  * style NodeNext (`./auth.js` désigne `auth.ts`). Metro ne fait pas cette correspondance : on
  * retire l'extension pour les imports relatifs venant de ce paquet.
  */
-const DOSSIER_SHARED = path.resolve(__dirname, '../../packages/shared') + path.sep;
+const DOSSIER_SHARED = path.resolve(__dirname, '../../packages/shared/src') + path.sep;
 const IMPORT_RELATIF_JS = /^\.{1,2}\/.*\.js$/;
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
