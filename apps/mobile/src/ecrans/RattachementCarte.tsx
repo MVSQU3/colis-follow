@@ -12,6 +12,8 @@ import { erreursDepuisApi } from './erreursFormulaire';
 
 /** Blocage sans `Retry-After` (proxy, ancienne API) : saisie désactivée une minute. */
 export const ATTENTE_PAR_DEFAUT_S = 60;
+/** Plafond d'un `Retry-After` anormal (proxy) : évite le débordement de `setTimeout`. */
+const ATTENTE_MAX_S = 3600;
 
 /** Code refusé (404, message générique de l'API) et blocage (429) : sous le champ. */
 const CHAMP_PAR_STATUT = { 404: 'code', 429: 'code' };
@@ -63,7 +65,8 @@ export function RattachementCarte({ nombre, onAjoute }: Props) {
     minuterie.current = setTimeout(() => {
       minuterie.current = null;
       setBloque(false);
-    }, secondes * 1000);
+      setErreur(null);
+    }, Math.min(secondes, ATTENTE_MAX_S) * 1000);
   };
 
   const ajouter = async () => {

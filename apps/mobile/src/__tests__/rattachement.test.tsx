@@ -139,6 +139,8 @@ describe('critère 2 : rattachement par code', () => {
   });
 
   it('deux appuis pendant l’envoi n’envoient qu’une requête', async () => {
+    // Requête suspendue : faux minuteurs, sinon le délai de 15 s d'appelerApi retient Jest.
+    jest.useFakeTimers();
     const r = installerReseau({ ...base(1), 'POST /client/colis/rattachement': 'suspendu' });
     await rendre();
     await fireEvent.changeText(await screen.findByLabelText('Code de suivi'), '23456789AB');
@@ -167,6 +169,7 @@ describe('critère 3 : blocage (429)', () => {
     });
     expect(screen.getByLabelText('Code de suivi').props.editable).not.toBe(false);
     expect(boutonDesactive()).toBe(false);
+    expect(screen.queryByText(MSG)).toBeNull();
   });
 
   it('sans Retry-After : désactivé 60 s par défaut', async () => {
