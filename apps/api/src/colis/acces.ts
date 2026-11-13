@@ -13,8 +13,8 @@ import { genererCodeSuivi } from './code-suivi.js';
  * transitaireId (CLAUDE.md). Les routes n'interrogent jamais prisma.colis directement.
  */
 
-/** Champs d'un colis renvoyés par l'API (transitaire, et client pour ses colis rattachés). */
-export const champsColis = {
+/** Champs renvoyés au transitaire. */
+const champsColis = {
   id: true,
   codeSuivi: true,
   nomClient: true,

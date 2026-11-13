@@ -6,7 +6,7 @@ import { ErreurHttp, valider } from '../erreurs.js';
 import { MESSAGE_NON_AUTHENTIFIE } from '../auth/garde.js';
 import { formaterColis } from '../colis/format.js';
 import { compterEnAttente, rattacherParCode } from './acces.js';
-import { effacerEchecs, enregistrerEchec, reserverTentative } from './blocage.js';
+import { effacerEchecs, enregistrerEchec, rendreTentative, reserverTentative } from './blocage.js';
 
 /** Même message pour un code inconnu et un code déjà rattaché à un autre compte (ADR 0003). */
 export const MESSAGE_CODE_REFUSE = 'Code invalide ou déjà utilisé.';
@@ -42,7 +42,8 @@ export async function routesRattachement(
       throw new ErreurHttp(404, MESSAGE_CODE_REFUSE);
     }
 
-    await effacerEchecs(prisma, clientId);
+    if (resultat.type === 'cree') await effacerEchecs(prisma, clientId);
+    else await rendreTentative(prisma, clientId);
     return reponse.status(resultat.type === 'cree' ? 201 : 200).send(formaterColis(resultat.colis));
   });
 }

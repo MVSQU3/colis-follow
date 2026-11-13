@@ -56,9 +56,25 @@ export async function enregistrerEchec(
   if (tentative.rang >= ECHECS_AVANT_BLOCAGE) await bloquer(prisma, clientId);
 }
 
-/** Rattachement réussi (ou déjà fait) : la série d'échecs repart de zéro. */
+/**
+ * Nouveau rattachement réussi : la série d'échecs repart de zéro. Un blocage en cours est
+ * conservé (il a pu être posé par une requête parallèle pendant ce succès).
+ */
 export async function effacerEchecs(prisma: PrismaClient, clientId: string): Promise<void> {
-  await prisma.echecRattachement.deleteMany({ where: { clientId } });
+  await prisma.echecRattachement.deleteMany({
+    where: { clientId, OR: [{ bloqueJusquA: null }, { bloqueJusquA: { lte: new Date() } }] },
+  });
+}
+
+/**
+ * Code d'un colis déjà rattaché au compte : la tentative réservée est rendue, sans effacer
+ * les échecs (sinon ressaisir son propre code relancerait sans fin la série d'essais).
+ */
+export async function rendreTentative(prisma: PrismaClient, clientId: string): Promise<void> {
+  await prisma.echecRattachement.updateMany({
+    where: { clientId, echecs: { gt: 0 } },
+    data: { echecs: { decrement: 1 } },
+  });
 }
 
 async function bloquer(prisma: PrismaClient, clientId: string): Promise<void> {

@@ -1,5 +1,22 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { champsColis, estViolationUnicite } from '../colis/acces.js';
+import { estViolationUnicite } from '../colis/acces.js';
+
+/**
+ * Champs renvoyés au client, listés un à un : ni le nom ni le téléphone du destinataire
+ * (un code transmis à un tiers ne les révèle pas), et aucun champ ajouté plus tard pour le
+ * transitaire ne sort sans être ajouté ici.
+ */
+const champsColisClient = {
+  id: true,
+  codeSuivi: true,
+  mode: true,
+  identifiantTransport: true,
+  datePrevueInitiale: true,
+  datePrevueCourante: true,
+  statut: true,
+  creeLe: true,
+  livreLe: true,
+} as const;
 
 /*
  * Couche d'accès du rattachement (ADR 0003) : le client ne lit un colis qu'à travers son
@@ -29,7 +46,7 @@ export async function compterEnAttente(
 function lireColisRattache(prisma: PrismaClient, clientId: string, colisId: string) {
   return prisma.colis.findFirst({
     where: { id: colisId, lien: { is: { clientId } } },
-    select: champsColis,
+    select: champsColisClient,
   });
 }
 
@@ -54,7 +71,9 @@ export async function rattacherParCode(
     where: { codeSuivi: code },
     select: { id: true, lien: { select: { clientId: true } } },
   });
-  if (!colis) return { type: 'refuse' };
+  // Colis d'un autre compte : refus immédiat, avec le même nombre de requêtes qu'un code
+  // inconnu (la durée de la réponse ne trahit pas un code existant).
+  if (!colis || (colis.lien && colis.lien.clientId !== clientId)) return { type: 'refuse' };
 
   let cree = false;
   if (!colis.lien) {

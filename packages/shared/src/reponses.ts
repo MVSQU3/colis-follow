@@ -51,3 +51,6 @@ export interface ReportDateDto {
 export interface ReponseColisEnAttente {
   nombre: number;
 }
+
+/** Colis vu par le client rattaché : sans le nom ni le téléphone du destinataire. */
+export type ColisClientDto = Omit<ColisDto, 'nomClient' | 'telephoneClient'>;
