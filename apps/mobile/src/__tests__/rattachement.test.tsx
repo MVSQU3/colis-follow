@@ -18,6 +18,10 @@ const colis = (codeSuivi: string, statut = 'EN_TRANSIT'): ColisClientDto =>
     mode: 'MARITIME',
     identifiantTransport: null,
     entrepriseTransitaire: 'Fret Express',
+    datePrevueInitiale: '2026-11-01',
+    datePrevueCourante: '2026-11-05',
+    livreLe: null,
+    retard: { enRetard: false, joursRetard: 0, retardCumuleJours: 0 },
   }) as unknown as ColisClientDto;
 const page = (elements: ColisClientDto[]) => ({
   corps: { elements, total: elements.length, page: 1, parPage: 20 },
