@@ -1,6 +1,6 @@
 import type { ColisClientDto } from '@colis-follow/shared';
-import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MESSAGE_PAR_DEFAUT, ErreurApi } from '../api/erreurs';
@@ -33,25 +33,62 @@ export default function AccueilEcran() {
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
   const [enAttente, setEnAttente] = useState<number | null>(null);
   const [mesColis, setMesColis] = useState<ColisClientDto[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [erreurListe, setErreurListe] = useState<string | null>(null);
+  const [actualisation, setActualisation] = useState(false);
+  const [chargementSuite, setChargementSuite] = useState(false);
+  /** Incrémentée à chaque rechargement : une page suivante demandée avant est ignorée. */
+  const generation = useRef(0);
 
+  /** Recharge le nombre de colis en attente et la première page de la liste. */
   const charger = useCallback(async () => {
+    generation.current += 1;
     setErreurListe(null);
-    const [nombre, colis] = await Promise.allSettled([
+    const [nombre, premiere] = await Promise.allSettled([
       compterEnAttente(requeteProtegee),
-      listerMesColis(requeteProtegee),
+      listerMesColis(requeteProtegee, 1),
     ]);
     if (nombre.status === 'fulfilled') setEnAttente(nombre.value);
-    if (colis.status === 'fulfilled') setMesColis(colis.value);
-    else {
-      const e = colis.reason;
-      setErreurListe(e instanceof ErreurApi ? e.message : MESSAGE_PAR_DEFAUT);
-    }
+    if (premiere.status === 'fulfilled') {
+      setMesColis(premiere.value.elements);
+      setTotal(premiere.value.total);
+      setPage(1);
+    } else setErreurListe(messageErreur(premiere.reason));
   }, [requeteProtegee]);
 
   useEffect(() => {
     if (etat === 'connecte') void charger();
   }, [etat, charger]);
+
+  const actualiser = async () => {
+    setActualisation(true);
+    try {
+      await charger();
+    } finally {
+      setActualisation(false);
+    }
+  };
+
+  /** Ajoute la page suivante à la liste, sans doublon si un colis a été rattaché entre-temps. */
+  const voirPlus = async () => {
+    const depart = generation.current;
+    setChargementSuite(true);
+    try {
+      const suivante = await listerMesColis(requeteProtegee, page + 1);
+      if (depart !== generation.current) return;
+      setMesColis((actuels) => {
+        const deja = new Set((actuels ?? []).map((c) => c.id));
+        return [...(actuels ?? []), ...suivante.elements.filter((c) => !deja.has(c.id))];
+      });
+      setTotal(suivante.total);
+      setPage(page + 1);
+    } catch (e) {
+      if (depart === generation.current) setErreurListe(messageErreur(e));
+    } finally {
+      setChargementSuite(false);
+    }
+  };
 
   const seDeconnecter = async () => {
     setDeconnexionEnCours(true);
@@ -66,6 +103,15 @@ export default function AccueilEcran() {
     <ScrollView
       testID="accueil"
       style={{ backgroundColor: colors.background }}
+      refreshControl={
+        <RefreshControl
+          refreshing={actualisation}
+          onRefresh={() => void actualiser()}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+          progressBackgroundColor={colors.surface}
+        />
+      }
       contentContainerStyle={[
         styles.page,
         { paddingTop: insets.top + space.s4, paddingBottom: insets.bottom + space.s4 },
@@ -76,7 +122,14 @@ export default function AccueilEcran() {
         subtitle="Suivi de vos colis de la Chine à l’Afrique de l’Ouest"
       />
       <RattachementCarte nombre={enAttente} onAjoute={() => void charger()} />
-      <MesColisCarte colis={mesColis} erreur={erreurListe} onReessayer={() => void charger()} />
+      <MesColisCarte
+        colis={mesColis}
+        total={total}
+        erreur={erreurListe}
+        onReessayer={() => void charger()}
+        onVoirPlus={() => void voirPlus()}
+        chargementSuite={chargementSuite || actualisation}
+      />
       <KitCard title="Apparence" icon="mi:palette">
         <Text style={[t.bodySm, styles.texte]}>
           Choisissez le thème de l’application, ou suivez celui du téléphone.
@@ -102,6 +155,8 @@ export default function AccueilEcran() {
     </ScrollView>
   );
 }
+
+const messageErreur = (e: unknown) => (e instanceof ErreurApi ? e.message : MESSAGE_PAR_DEFAUT);
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: space.s4, gap: space.s4 },

@@ -37,3 +37,5 @@ jest.mock('expo-secure-store', () => {
     __vider: () => coffre.clear(),
   };
 });
+
+/* RG-06 : le fuseau de test (UTC+1) est fixé dans jest.global-setup.js. */

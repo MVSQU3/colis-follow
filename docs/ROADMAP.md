@@ -237,15 +237,15 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
   - [x] Blocage (429) : message avec le délai d'attente, saisie désactivée.
 - **Dépend de** : #29, #33
 
-### #35 — Mobile : liste et détail des colis · [feature] · statut : à faire
+### #35 — Mobile : liste et détail des colis · [feature] · statut : terminé
 
 - **US liée** : US-05
 - **Contexte** : le cœur de l'app client.
 - **Critères d'acceptation** :
-  - [ ] La liste affiche pour chaque colis : code, statut, date prévue et « En retard de N jours » s'il est en retard.
-  - [ ] Le détail affiche l'historique des statuts et des reports (avec la raison) et le retard cumulé par rapport à la date initiale ; un colis livré n'affiche plus de retard.
-  - [ ] Tirer pour actualiser ; états de chargement, d'erreur (« Réessayer ») et de liste vide (invitation à saisir un code).
-  - [ ] Dates affichées dans le fuseau du téléphone (RG-06).
+  - [x] La liste affiche pour chaque colis : code, statut, date prévue et « En retard de N jours » s'il est en retard.
+  - [x] Le détail affiche l'historique des statuts et des reports (avec la raison) et le retard cumulé par rapport à la date initiale ; un colis livré n'affiche plus de retard.
+  - [x] Tirer pour actualiser ; états de chargement, d'erreur (« Réessayer ») et de liste vide (invitation à saisir un code).
+  - [x] Dates affichées dans le fuseau du téléphone (RG-06).
 - **Dépend de** : #30, #33
 
 ### #36 — Mobile : consultation hors connexion · [feature] · statut : à faire
