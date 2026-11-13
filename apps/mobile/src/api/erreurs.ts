@@ -9,6 +9,8 @@ export class ErreurApi extends Error {
     readonly statut: number,
     message: string,
     readonly champs?: Record<string, string>,
+    /** 429 : secondes à attendre avant un nouvel essai (en-tête `Retry-After`). */
+    readonly attenteSecondes?: number,
   ) {
     super(message);
     this.name = 'ErreurApi';

@@ -50,7 +50,13 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
       reponse.status,
       typeof erreur.message === 'string' ? erreur.message : MESSAGE_PAR_DEFAUT,
       erreur.champs,
+      reponse.status === 429 ? attenteDepuis(reponse.headers.get('Retry-After')) : undefined,
     );
   }
   return corps as T;
+}
+
+/** `Retry-After` en secondes entières ; une date HTTP ou une valeur illisible est ignorée. */
+function attenteDepuis(entete: string | null): number | undefined {
+  return entete && /^\d+$/.test(entete.trim()) ? Number(entete.trim()) : undefined;
 }
