@@ -52,5 +52,21 @@ export interface ReponseColisEnAttente {
   nombre: number;
 }
 
-/** Colis vu par le client rattaché : sans le nom ni le téléphone du destinataire. */
-export type ColisClientDto = Omit<ColisDto, 'nomClient' | 'telephoneClient'>;
+/**
+ * Colis vu par le client rattaché : sans le nom ni le téléphone du destinataire, avec le nom
+ * de l'entreprise du transitaire.
+ */
+export type ColisClientDto = Omit<ColisDto, 'nomClient' | 'telephoneClient'> & {
+  entrepriseTransitaire: string | null;
+};
+
+export interface PageColisClient {
+  elements: ColisClientDto[];
+  total: number;
+  page: number;
+  parPage: number;
+}
+
+/** Historique et reports vus par le client : sans l'auteur (identifiants du transitaire). */
+export type EvenementStatutClient = Omit<EvenementStatut, 'auteur'>;
+export type ReportDateClientDto = Omit<ReportDateDto, 'auteur'>;

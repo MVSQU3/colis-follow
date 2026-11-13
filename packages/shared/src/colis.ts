@@ -131,6 +131,11 @@ export const schemaListeColis = z.object({
 
 export type EntreeListeColis = z.infer<typeof schemaListeColis>;
 
+/** Liste des colis du client : pagination seulement. */
+export const schemaListeColisClient = schemaListeColis.pick({ page: true, parPage: true });
+
+export type EntreeListeColisClient = z.infer<typeof schemaListeColisClient>;
+
 /** Code saisi par le client : sans espaces (bords et intérieur), en majuscules. */
 export function normaliserCodeSuivi(saisie: string): string {
   return saisie.replace(/\s+/g, '').toUpperCase();

@@ -4,7 +4,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type { Config } from '../config.js';
 import { ErreurHttp, valider } from '../erreurs.js';
 import { MESSAGE_NON_AUTHENTIFIE } from '../auth/garde.js';
-import { formaterColis } from '../colis/format.js';
+import { formaterColisClient } from '../client/format.js';
 import { compterEnAttente, rattacherParCode } from './acces.js';
 import { effacerEchecs, enregistrerEchec, rendreTentative, reserverTentative } from './blocage.js';
 
@@ -44,6 +44,8 @@ export async function routesRattachement(
 
     if (resultat.type === 'cree') await effacerEchecs(prisma, clientId);
     else await rendreTentative(prisma, clientId);
-    return reponse.status(resultat.type === 'cree' ? 201 : 200).send(formaterColis(resultat.colis));
+    return reponse
+      .status(resultat.type === 'cree' ? 201 : 200)
+      .send(formaterColisClient(resultat.colis));
   });
 }
