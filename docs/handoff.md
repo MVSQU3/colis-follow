@@ -1,30 +1,31 @@
-# Handoff — 2026-11-12 20:00
+# Handoff — 2026-11-13 14:02
 
-**Objectif en cours** : aucun (M1 clôturé, M2 découpé, prochaine issue #29) · Branche : `main` (propre, à jour)
+**Objectif en cours** : aucun (#35 livrée, prochaine issue #36) · Branche : `main` (propre, à jour)
 
 ## Fait
-- Clôture de M1 : e2e local `1 passed (8.3s)`, milestone GitHub « M1 — Transitaire » fermé (13/13).
-- M2 — Client mobile détaillé dans `docs/ROADMAP.md` ; issues #29 à #37 créées dans le milestone M2 (labels `feature`/`tech` + `M2`).
-- PR #38 (docs seulement) fusionnée en squash, CI verte (commit `2a41a95`).
+- #35 Mobile : liste et détail des colis, PR #45 fusionnée en squash, CI verte (commit `5dd548c`).
+  - Liste : code, statut, « Prévu le », badge « En retard de N jours », « Voir plus » paginé, squelette, erreur « Réessayer », liste vide avec invitation.
+  - Détail `ColisDetailEcran` (route `(protege)/colis/[id]`) : dates, retard cumulé, historique, reports avec raison, 404 « Colis introuvable ».
+  - Tirer pour actualiser sur l'accueil et le détail ; `src/core/dates.ts` (RG-06).
+- QA PRÊT, sécurité OK, review : 3 points « Important » corrigés (tests de pagination et du colis livré, course « Voir plus » / actualisation).
 
 ## Reste à faire (dans l'ordre)
-1. #29 rattachement d'un colis par code (API), puis #30 liste et détail client (API).
-2. #31 Expo Router + `ui-kit-react-native` (sans dépendance, peut avancer en parallèle), puis #32 → #33 → #34/#35 → #36 → #37.
-3. Avant la production : purge planifiée des jetons de renouvellement expirés et des lignes `EchecConnexion`.
+1. #36 consultation hors connexion (cache AsyncStorage par compte, bandeau « données peut-être périmées », saisie de code désactivée).
+2. #37 test d'intégration du parcours client + démo Expo Go (vérifier aussi visuellement liste et détail, clair/sombre).
+3. Pistes de la PR #45 : refuser un `id` de route non UUID côté mobile, valider les réponses API (zod), garder la liste visible si « Voir plus » échoue.
+4. Avant la production : purge planifiée des jetons expirés et `EchecConnexion`, période de grâce du renouvellement.
 
 ## Décisions prises (et pourquoi)
-- Rattachement : le code de suivi suffit, sans comparer le téléphone du compte à celui du colis (ADR 0003 et flux de l'architecture ; un proche peut suivre le colis, le premier compte gagne). → Pas d'ADR, conforme à 0003.
-- Pas d'e2e mobile automatisé en v1 : test d'intégration API du parcours client en CI + démonstration sur Expo Go (#37). → Pas d'ADR.
-- Kit `ui-kit-react-native` (sans licence) : réutilisation confirmée par l'utilisateur le 2026-11-12. À noter dans `docs/ui-kits.md` lors de #31.
-- #29 : blocage après 5 codes erronés par compte (modèle `EchecConnexion`, migration à faire valider) + limite par IP.
+- Colis livré : ni badge de retard ni retard cumulé (lecture stricte du critère US-05, validée par l'utilisateur) ; « Livré le » affiché à la place. → ADR : non.
+- Retard toujours calculé par l'API (`colis.retard`) ; le mobile ne fait que masquer pour LIVRE. → ADR : non.
+- Jours `AAAA-MM-JJ` formatés sans `Date` (aucun décalage) ; horodatages ISO à l'heure du téléphone.
 
 ## Pièges / hypothèses écartées
-- Réseau vers GitHub instable : `gh issue create` et `gh pr checks --watch` coupent (« wsarecv ») ; relancer, vérifier avant de recréer pour éviter les doublons.
-- Heredoc bash contenant des apostrophes françaises : a échoué une fois ; pour du texte long, préférer Edit/Write.
-- Fichiers en CRLF : les remplacements par script doivent respecter la fin de ligne ; `prettier --check` signale des CRLF, c'est ESLint qui fait foi.
-- Le hook du plugin bloque toute lecture de `.env` : ne pas y toucher.
-- Toujours `corepack pnpm …` ; `.env` copié de `.env.example` donne des chaînes vides : repli avec `||`, pas `??`.
-- Mobile : Expo 58 ; lire `apps/mobile/AGENTS.md` (docs Expo versionnées, `npx expo install` pour les dépendances).
+- `process.env.TZ` dans `jest.setup.js` ne change pas le fuseau sous Windows : le fixer dans `jest.global-setup.js` (déjà en place, UTC+1).
+- Les fixtures de test castées `as unknown as ColisClientDto` cachent des champs manquants : compléter le DTO (dates, `retard`) sinon le rendu plante.
+- Un sous-agent peut laisser un fichier modifié par ses seules fins de ligne (CRLF) : `git diff --stat` avant de commiter, `git checkout --` si vide.
+- Réseau GitHub instable (`wsarecv`) : relancer `gh pr checks --watch`.
+- Classifieur d'outils parfois sans verdict : relancer l'appel une fois tel quel.
 
 ## Prochaine action exacte
-`/projet:feature 29`
+`/projet:feature 36`
