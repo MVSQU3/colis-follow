@@ -130,3 +130,21 @@ export const schemaListeColis = z.object({
 });
 
 export type EntreeListeColis = z.infer<typeof schemaListeColis>;
+
+/** Code saisi par le client : sans espaces (bords et intérieur), en majuscules. */
+export function normaliserCodeSuivi(saisie: string): string {
+  return saisie.replace(/\s+/g, '').toUpperCase();
+}
+
+const MESSAGE_CODE_INVALIDE = `Le code de suivi doit contenir ${LONGUEUR_CODE_SUIVI} caractères (lettres et chiffres).`;
+const REGEX_CODE_SUIVI = new RegExp(`^[${ALPHABET_CODE_SUIVI}]{${LONGUEUR_CODE_SUIVI}}$`);
+
+/** Rattachement d'un colis par son code de suivi (ADR 0003) : casse et espaces ignorés. */
+export const schemaRattachement = z.object({
+  code: z
+    .string({ error: MESSAGE_CODE_INVALIDE })
+    .transform(normaliserCodeSuivi)
+    .pipe(z.string().regex(REGEX_CODE_SUIVI, MESSAGE_CODE_INVALIDE)),
+});
+
+export type EntreeRattachement = z.infer<typeof schemaRattachement>;
