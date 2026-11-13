@@ -7,7 +7,12 @@ export type Appel = {
   corps: unknown;
   credentials?: RequestCredentials;
 };
-export type Reponse = { statut?: number; corps?: unknown; texte?: string };
+export type Reponse = {
+  statut?: number;
+  corps?: unknown;
+  texte?: string;
+  entetes?: Record<string, string>;
+};
 type Gestionnaire =
   Reponse | ((appel: Appel, n: number) => Reponse | 'reseau' | Promise<Reponse | 'reseau'>) | 'reseau' | 'suspendu';
 
@@ -40,7 +45,12 @@ export const erreur = (
   statut: number,
   message: string,
   champs?: Record<string, string>,
-): Reponse => ({ statut, corps: { message, ...(champs ? { champs } : {}) } });
+  entetes?: Record<string, string>,
+): Reponse => ({
+  statut,
+  corps: { message, ...(champs ? { champs } : {}) },
+  ...(entetes ? { entetes } : {}),
+});
 
 const fetchOrigine = global.fetch;
 
@@ -85,7 +95,10 @@ export function installerReseau(routes: Record<string, Gestionnaire>) {
     const rep = resultat;
     const statut = rep.statut ?? 200;
     if (statut === 204) return new Response(null, { status: 204 });
-    return new Response(rep.texte ?? JSON.stringify(rep.corps ?? {}), { status: statut });
+    return new Response(rep.texte ?? JSON.stringify(rep.corps ?? {}), {
+      status: statut,
+      headers: rep.entetes,
+    });
   }) as unknown as typeof fetch;
   return {
     journal,

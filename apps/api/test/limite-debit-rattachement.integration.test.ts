@@ -51,6 +51,17 @@ describe('limite de débit par IP sur le rattachement', () => {
     expect(res.headers['retry-after']).toBeDefined();
   });
 
+  it('la 429 par IP porte un Retry-After numérique (secondes entières)', async () => {
+    const jeton = await jetonClient();
+    const ip = '203.0.113.24';
+    for (let i = 0; i < 3; i++) await tenter(ip, jeton);
+    const res = await tenter(ip, jeton);
+    expect(res.statusCode).toBe(429);
+    const attente = Number(res.headers['retry-after']);
+    expect(Number.isInteger(attente)).toBe(true);
+    expect(attente).toBeGreaterThanOrEqual(1);
+  });
+
   it('la limite est propre à chaque IP', async () => {
     const jeton = await jetonClient();
     for (let i = 0; i < 4; i++) await tenter('203.0.113.22', jeton);
