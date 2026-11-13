@@ -37,3 +37,6 @@ jest.mock('expo-secure-store', () => {
     __vider: () => coffre.clear(),
   };
 });
+
+/* RG-06 : fuseau du téléphone figé (UTC+1, sans heure d'été) pour des dates locales déterministes. */
+process.env.TZ = 'Africa/Lagos';

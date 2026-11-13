@@ -36,7 +36,7 @@ afterEach(() => {
 const base = (nombre: number, elements: ColisClientDto[] = []) => ({
   'POST /auth/renouvellement': reponseAuth('a1', 'r1'),
   'GET /client/colis/en-attente': { corps: { nombre } },
-  'GET /client/colis': page(elements),
+  'GET /client/colis?page=1': page(elements),
 });
 const rendre = async () =>
   await render(
@@ -75,10 +75,10 @@ describe('critère 1 : colis en attente', () => {
     expect(screen.queryByText(/code de suivi pour/)).toBeNull();
   });
 
-  it('liste vide : « Aucun colis suivi pour l’instant. »', async () => {
+  it('liste vide : « Aucun colis suivi »', async () => {
     installerReseau(base(0));
     await rendre();
-    expect(await screen.findByText('Aucun colis suivi pour l’instant.')).toBeTruthy();
+    expect(await screen.findByText('Aucun colis suivi')).toBeTruthy();
   });
 
   it('affiche les colis déjà rattachés avec leur statut', async () => {
@@ -95,7 +95,7 @@ describe('critère 2 : rattachement par code', () => {
     const r = installerReseau({
       ...base(1),
       'GET /client/colis/en-attente': () => ({ corps: { nombre: ajoute ? 0 : 1 } }),
-      'GET /client/colis': () => page(ajoute ? [colis('23456789AB')] : []),
+      'GET /client/colis?page=1': () => page(ajoute ? [colis('23456789AB')] : []),
       'POST /client/colis/rattachement': () => {
         ajoute = true;
         return { statut: 201, corps: colis('23456789AB') };
@@ -106,7 +106,7 @@ describe('critère 2 : rattachement par code', () => {
     await waitFor(() => expect(r.appels('POST /client/colis/rattachement')).toHaveLength(1));
     expect(r.appels('POST /client/colis/rattachement')[0]!.corps).toEqual({ code: '23456789ab' });
     expect(await screen.findByText('Colis 23456789AB ajouté.')).toBeTruthy();
-    await waitFor(() => expect(r.appels('GET /client/colis')).toHaveLength(2));
+    await waitFor(() => expect(r.appels('GET /client/colis?page=1')).toHaveLength(2));
     expect(r.appels('GET /client/colis/en-attente')).toHaveLength(2);
     expect(await screen.findByText(LIBELLES_STATUT.EN_TRANSIT)).toBeTruthy();
     expect(screen.getByLabelText('Code de suivi').props.value ?? '').toBe('');

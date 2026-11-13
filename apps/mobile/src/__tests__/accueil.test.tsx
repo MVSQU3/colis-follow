@@ -40,7 +40,7 @@ beforeEach(() => {
   useThemeStore.setState({ mode: 'light', paletteId: 'cyan' });
   installerReseau({
     'GET /client/colis/en-attente': { corps: { nombre: 0 } },
-    'GET /client/colis': { corps: { elements: [], total: 0, page: 1, parPage: 20 } },
+    'GET /client/colis?page=1': { corps: { elements: [], total: 0, page: 1, parPage: 20 } },
   });
 });
 afterEach(restaurerReseau);
