@@ -172,3 +172,62 @@ describe('critère 3 : actualiser, chargement, erreur, liste vide', () => {
     ).toBeTruthy();
   });
 });
+
+describe('critère 1 : un colis livré n’affiche plus de retard dans la liste', () => {
+  it('même si l’API signale un retard résiduel, aucun badge pour un colis LIVRE', async () => {
+    installerReseau({
+      ...base,
+      'GET /client/colis?page=1': page([colis('23456789AB', { statut: 'LIVRE', joursRetard: 4 })]),
+    });
+    await rendre();
+    expect(await screen.findByText(LIBELLES_STATUT.LIVRE)).toBeTruthy();
+    expect(screen.queryByText(/En retard/)).toBeNull();
+  });
+});
+
+describe('pagination « Voir plus » : doublons, erreur et actualisation', () => {
+  it('un colis déjà affiché revenu en page 2 n’apparaît qu’une fois', async () => {
+    installerReseau({
+      ...base,
+      'GET /client/colis?page=1': page([colis('AAAAAAAA22')], 2),
+      'GET /client/colis?page=2': page([colis('AAAAAAAA22'), colis('BBBBBBBB33')], 2, 2),
+    });
+    await rendre();
+    await fireEvent.press(await screen.findByText('Voir plus'));
+    expect(await screen.findByText('BBBBBBBB33')).toBeTruthy();
+    expect(screen.getAllByText('AAAAAAAA22')).toHaveLength(1);
+  });
+
+  it('échec de la page 2 : « Réessayer » recharge la première page', async () => {
+    const r = installerReseau({
+      ...base,
+      'GET /client/colis?page=1': page([colis('AAAAAAAA22')], 2),
+      'GET /client/colis?page=2': 'reseau',
+    });
+    await rendre();
+    await fireEvent.press(await screen.findByText('Voir plus'));
+    await fireEvent.press(await screen.findByText('Réessayer'));
+    expect(await screen.findByText('AAAAAAAA22')).toBeTruthy();
+    expect(r.appels('GET /client/colis?page=1')).toHaveLength(2);
+  });
+
+  it('une page 2 arrivée après une actualisation est ignorée', async () => {
+    let livrerPage2: () => void = () => undefined;
+    installerReseau({
+      ...base,
+      'GET /client/colis?page=1': page([colis('AAAAAAAA22')], 2),
+      'GET /client/colis?page=2': () =>
+        new Promise((ok) => {
+          livrerPage2 = () => ok(page([colis('BBBBBBBB33')], 2, 2));
+        }),
+    });
+    await rendre();
+    await fireEvent.press(await screen.findByText('Voir plus'));
+    const { onRefresh } = screen.getByTestId('accueil').props.refreshControl.props;
+    await onRefresh();
+    await waitFor(() => expect(screen.getByText('AAAAAAAA22')).toBeTruthy());
+    livrerPage2();
+    await waitFor(() => expect(screen.getByText('Voir plus')).toBeTruthy());
+    expect(screen.queryByText('BBBBBBBB33')).toBeNull();
+  });
+});

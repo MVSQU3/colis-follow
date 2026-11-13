@@ -1,5 +1,5 @@
 import type { ColisClientDto } from '@colis-follow/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,9 +38,12 @@ export default function AccueilEcran() {
   const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [actualisation, setActualisation] = useState(false);
   const [chargementSuite, setChargementSuite] = useState(false);
+  /** Incrémentée à chaque rechargement : une page suivante demandée avant est ignorée. */
+  const generation = useRef(0);
 
   /** Recharge le nombre de colis en attente et la première page de la liste. */
   const charger = useCallback(async () => {
+    generation.current += 1;
     setErreurListe(null);
     const [nombre, premiere] = await Promise.allSettled([
       compterEnAttente(requeteProtegee),
@@ -69,9 +72,11 @@ export default function AccueilEcran() {
 
   /** Ajoute la page suivante à la liste, sans doublon si un colis a été rattaché entre-temps. */
   const voirPlus = async () => {
+    const depart = generation.current;
     setChargementSuite(true);
     try {
       const suivante = await listerMesColis(requeteProtegee, page + 1);
+      if (depart !== generation.current) return;
       setMesColis((actuels) => {
         const deja = new Set((actuels ?? []).map((c) => c.id));
         return [...(actuels ?? []), ...suivante.elements.filter((c) => !deja.has(c.id))];
@@ -79,7 +84,7 @@ export default function AccueilEcran() {
       setTotal(suivante.total);
       setPage(page + 1);
     } catch (e) {
-      setErreurListe(messageErreur(e));
+      if (depart === generation.current) setErreurListe(messageErreur(e));
     } finally {
       setChargementSuite(false);
     }
@@ -123,7 +128,7 @@ export default function AccueilEcran() {
         erreur={erreurListe}
         onReessayer={() => void charger()}
         onVoirPlus={() => void voirPlus()}
-        chargementSuite={chargementSuite}
+        chargementSuite={chargementSuite || actualisation}
       />
       <KitCard title="Apparence" icon="mi:palette">
         <Text style={[t.bodySm, styles.texte]}>

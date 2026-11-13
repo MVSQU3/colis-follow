@@ -42,7 +42,9 @@ type Etat =
  * avec leur raison. Un colis livré n'affiche plus de retard.
  */
 export default function ColisDetailEcran() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Lien profond mal formé : tableau ou absence ; l'API répond alors 404 (« Colis introuvable »).
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = String((Array.isArray(params.id) ? params.id[0] : params.id) ?? '');
   const router = useRouter();
   const { colors } = useKitTheme();
   const insets = useSafeAreaInsets();
@@ -52,6 +54,10 @@ export default function ColisDetailEcran() {
 
   /** Charge le colis, son historique et ses reports ; l'affichage reste en place pendant l'appel. */
   const charger = useCallback(async () => {
+    if (!id) {
+      setEtat({ type: 'introuvable' });
+      return;
+    }
     try {
       const [colis, historique, reports] = await Promise.all([
         lireColis(requeteProtegee, id),
@@ -101,6 +107,7 @@ export default function ColisDetailEcran() {
           onRefresh={() => void actualiser()}
           colors={[colors.primary]}
           tintColor={colors.primary}
+          progressBackgroundColor={colors.surface}
         />
       }
     >
@@ -184,17 +191,21 @@ function Detail({ donnees: { colis, historique, reports } }: { donnees: Donnees 
       </KitCard>
 
       <KitCard title="Historique" icon="mi:history">
-        {historique.map((evenement, i) => (
-          <View
-            key={`${evenement.date}-${i}`}
-            style={[styles.element, { borderColor: kit.divider }]}
-          >
-            <Text style={t.body}>{LIBELLES_STATUT[evenement.statut]}</Text>
-            <Text style={[t.bodySm, { color: kit.textSecondary }]}>
-              {formaterHorodatage(evenement.date)}
-            </Text>
-          </View>
-        ))}
+        {historique.length === 0 ? (
+          <Text style={[t.bodySm, { color: kit.textSecondary }]}>Aucun statut enregistré.</Text>
+        ) : (
+          historique.map((evenement, i) => (
+            <View
+              key={`${evenement.date}-${i}`}
+              style={[styles.element, { borderColor: kit.divider }]}
+            >
+              <Text style={t.body}>{LIBELLES_STATUT[evenement.statut]}</Text>
+              <Text style={[t.bodySm, { color: kit.textSecondary }]}>
+                {formaterHorodatage(evenement.date)}
+              </Text>
+            </View>
+          ))
+        )}
       </KitCard>
 
       <KitCard title="Reports" icon="mi:update">
