@@ -75,7 +75,22 @@ export function creerGestionnaireSession({
     return resultat;
   };
 
-  const effacerStockage = () => stockage.effacer().catch(() => undefined);
+  /**
+   * Vrai quand SecureStore n'a pas pu être effacé : il peut contenir un jeton consommé ou
+   * révoqué, dont le rejeu ferait révoquer toutes les sessions. Il n'est alors plus relu pendant
+   * cette exécution, jusqu'à la prochaine écriture réussie. (Au redémarrage suivant, le risque
+   * résiduel est celui d'un trousseau resté inaccessible en écriture comme en effacement.)
+   */
+  let stockageCompromis = false;
+
+  const effacerStockage = async () => {
+    try {
+      await stockage.effacer();
+      stockageCompromis = false;
+    } catch {
+      stockageCompromis = true;
+    }
+  };
 
   const ouvrir = async (reponse: ReponseAuth): Promise<UtilisateurPublic> => {
     jetonRenouvellement = reponse.jetonRenouvellement ?? null;
@@ -85,6 +100,7 @@ export function creerGestionnaireSession({
     } else {
       try {
         await stockage.ecrire(jetonRenouvellement);
+        stockageCompromis = false;
       } catch {
         // SecureStore indisponible : le jeton reste en mémoire pour cette exécution.
         await effacerStockage();
@@ -100,7 +116,8 @@ export function creerGestionnaireSession({
     await effacerStockage();
   };
 
-  const lireJetonRenouvellement = async () => jetonRenouvellement ?? (await stockage.lire());
+  const lireJetonRenouvellement = async () =>
+    jetonRenouvellement ?? (stockageCompromis ? null : await stockage.lire());
 
   const tacheRenouvellement = async (): Promise<string | null> => {
     const stocke = await lireJetonRenouvellement();

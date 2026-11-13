@@ -294,7 +294,7 @@ describe('revue #32 : robustesse de la rotation', () => {
     expect(envoyes).toEqual([{ jetonRenouvellement: 'r0' }, { jetonRenouvellement: 'r1' }]);
   });
 
-  it("efface le stockage si la réponse ne contient pas de jeton de renouvellement", async () => {
+  it('efface le stockage si la réponse ne contient pas de jeton de renouvellement', async () => {
     const s = stockageMemoire('r0');
     installerReseau({
       'POST /auth/renouvellement': {
@@ -325,14 +325,15 @@ describe('revue #32 : robustesse de la rotation', () => {
 
   it('restaurer() sur une session connectée, réseau coupé, garde la session', async () => {
     const { g } = await connectee({});
-    installerReseau({ 'POST /auth/renouvellement': 'reseau' });
+    const r = installerReseau({ 'POST /auth/renouvellement': 'reseau' });
     await expect(g.restaurer()).resolves.toBe('connecte');
     expect(g.utilisateur()).toEqual(UTILISATEUR);
+    expect(r.appels('POST /auth/renouvellement')).toHaveLength(0);
   });
 });
 
 describe('revue #32 : connexion et file', () => {
-  it("une connexion pendant un renouvellement qui finit en 401 reste ouverte", async () => {
+  it('une connexion pendant un renouvellement qui finit en 401 reste ouverte', async () => {
     const s = stockageMemoire('r0');
     let liberer: () => void = () => {};
     const attente = new Promise<void>((ok) => (liberer = ok));
@@ -369,8 +370,8 @@ describe('revue #32 : connexion et file', () => {
     expect(s.valeur()).toBe('rL');
   });
 
-  it("se déconnecte même si l'effacement de SecureStore échoue", async () => {
-    installerReseau({
+  it("se déconnecte même si l'effacement de SecureStore échoue, sans jamais renvoyer le jeton révoqué", async () => {
+    const r = installerReseau({
       'POST /auth/renouvellement': reponseAuth('a0', 'r1'),
       'POST /auth/deconnexion': { statut: 204 },
     });
@@ -389,5 +390,34 @@ describe('revue #32 : connexion et file', () => {
     await g.restaurer();
     await expect(g.deconnecter()).resolves.toBeUndefined();
     expect(g.etat()).toBe('deconnecte');
+    // Le stockage contient encore r1 (révoqué) : il ne doit plus être relu pendant l'exécution.
+    const e = await capter(g.requeteProtegee('/colis'));
+    expect(e.statut).toBe(401);
+    expect(r.appels('POST /auth/renouvellement')).toHaveLength(1);
+  });
+
+  it("ne relit pas un ancien jeton quand l'écriture et l'effacement échouent", async () => {
+    const r = installerReseau({
+      'POST /auth/renouvellement': (_a, n) =>
+        n === 1 ? reponseAuth('a1', 'r1') : erreur(401, 'x'),
+      'GET /colis': erreur(401, 'Expiré'),
+    });
+    const g = creerGestionnaireSession({
+      stockage: {
+        lire: async () => 'r0',
+        ecrire: async () => {
+          throw new Error('trousseau verrouillé');
+        },
+        effacer: async () => {
+          throw new Error('trousseau verrouillé');
+        },
+      },
+    });
+    await g.restaurer();
+    await capter(g.requeteProtegee('/colis'));
+    // 2e renouvellement en 401 → fermer ; un 3e ne doit pas repartir avec r0 relu du stockage.
+    await capter(g.requeteProtegee('/colis'));
+    const envoyes = r.appels('POST /auth/renouvellement').map((a) => a.corps);
+    expect(envoyes).toEqual([{ jetonRenouvellement: 'r0' }, { jetonRenouvellement: 'r1' }]);
   });
 });
