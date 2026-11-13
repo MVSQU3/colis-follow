@@ -11,10 +11,13 @@ const config = getDefaultConfig(__dirname);
  */
 const DOSSIER_SHARED = path.resolve(__dirname, '../../packages/shared/src') + path.sep;
 const IMPORT_RELATIF_JS = /^\.{1,2}\/.*\.js$/;
+/** Windows : la casse du lecteur (`C:` / `c:`) peut varier selon le dossier de lancement. */
+const normaliser = (chemin) => (process.platform === 'win32' ? chemin.toLowerCase() : chemin);
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const depuisShared = normaliser(context.originModulePath).startsWith(normaliser(DOSSIER_SHARED));
   const nom =
-    context.originModulePath.startsWith(DOSSIER_SHARED) && IMPORT_RELATIF_JS.test(moduleName)
+    depuisShared && IMPORT_RELATIF_JS.test(moduleName)
       ? moduleName.slice(0, -'.js'.length)
       : moduleName;
   return context.resolveRequest(context, nom, platform);

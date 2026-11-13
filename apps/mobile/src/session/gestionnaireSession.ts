@@ -214,7 +214,7 @@ export function creerGestionnaireSession({
     async inscrire(entree) {
       const reponse = await appelerApi<ReponseAuth>('/auth/inscription', {
         methode: 'POST',
-        corps: { role: 'CLIENT', ...entree },
+        corps: { ...entree, role: 'CLIENT' },
       });
       return enFile(() => ouvrirClient(reponse));
     },

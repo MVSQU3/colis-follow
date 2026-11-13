@@ -216,14 +216,14 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : URL de l'API dans `EXPO_PUBLIC_API_URL` (`.env.example`) ; en dev sur téléphone, l'API doit écouter sur le réseau local.
 - **Dépend de** : #31
 
-### #33 — Mobile : inscription, connexion et déconnexion du client · [feature] · statut : à faire
+### #33 — Mobile : inscription, connexion et déconnexion du client · [feature] · statut : terminé
 
 - **US liée** : US-01
 - **Contexte** : premiers écrans du client.
 - **Critères d'acceptation** :
-  - [ ] Formulaires d'inscription (nom, téléphone, mot de passe) et de connexion, en français, avec les erreurs de l'API sous les champs (numéro déjà utilisé, mot de passe trop court, blocage après 5 échecs).
-  - [ ] Un compte transitaire est refusé (« Cette application est réservée aux clients. ») et sa session est fermée.
-  - [ ] Les écrans protégés renvoient vers la connexion ; la déconnexion révoque la session et vide SecureStore.
+  - [x] Formulaires d'inscription (nom, téléphone, mot de passe) et de connexion, en français, avec les erreurs de l'API sous les champs (numéro déjà utilisé, mot de passe trop court, blocage après 5 échecs).
+  - [x] Un compte transitaire est refusé (« Cette application est réservée aux clients. ») et sa session est fermée.
+  - [x] Les écrans protégés renvoient vers la connexion ; la déconnexion révoque la session et vide SecureStore.
 - **Notes techniques** : validation avec les schémas zod de shared ; cibles tactiles de 48 dp.
 - **Dépend de** : #32
 
