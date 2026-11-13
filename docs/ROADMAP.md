@@ -192,7 +192,7 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : filtre par lien client dans `acces.ts` (jamais dans la route) ; reprendre les formes `ColisDto`, `EvenementStatut` et `ReportDateDto` sans exposer les identifiants internes du transitaire.
 - **Dépend de** : #29 (pour rattacher dans les tests)
 
-### #31 — Mobile : Expo Router et kit `ui-kit-react-native` · [tech] · statut : à faire
+### #31 — Mobile : Expo Router et kit `ui-kit-react-native` · [tech] · statut : terminé
 
 - **US liée** : — (socle de l'interface mobile, ADR 0007)
 - **Contexte** : passer de l'entrée `App.tsx` à Expo Router (`src/app/`) et copier le nécessaire du kit (Paper, Material 3).
