@@ -206,7 +206,7 @@ describe('critère 2 : rattachement par code valide et libre', () => {
       id: c.id,
       codeSuivi: c.codeSuivi,
       mode: 'MARITIME',
-      retard: false,
+      retard: { enRetard: false, joursRetard: 0, retardCumuleJours: 0 },
     });
     const lien = await prisma.colisLien.findFirst({ where: { colisId: c.id } });
     expect(lien?.clientId).toBe(aid);
