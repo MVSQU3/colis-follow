@@ -31,7 +31,7 @@ const champsColis = {
 /** Nombre d'essais si un code tiré existe déjà (≈ 2^49 codes : collision très improbable). */
 const ESSAIS_CODE_SUIVI = 5;
 
-function estViolationUnicite(erreur: unknown): boolean {
+export function estViolationUnicite(erreur: unknown): boolean {
   return (
     typeof erreur === 'object' && erreur !== null && 'code' in erreur && erreur.code === 'P2002'
   );

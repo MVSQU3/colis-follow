@@ -19,7 +19,7 @@ export function buildApp(): FastifyInstance {
 
   enregistrerGestionErreurs(app);
   app.register(fastifyCookie);
-  // Limite par IP, activée route par route (config.rateLimit) : voir routes /auth/*.
+  // Limite par IP, activée route par route (config.rateLimit) : routes /auth/* et rattachement.
   app.register(fastifyRateLimit, {
     global: false,
     errorResponseBuilder: () => new ErreurHttp(429, MESSAGE_TROP_DE_REQUETES),
@@ -46,8 +46,8 @@ export function buildApp(): FastifyInstance {
       limiteParMinute: config.AUTH_LIMITE_PAR_MINUTE,
     });
     // Chaque espace applique sa garde de rôle à toutes ses routes (401 / 403).
-    await instance.register(espaceTransitaire, { prefix: '/transitaire', prisma });
-    await instance.register(espaceClient, { prefix: '/client', prisma });
+    await instance.register(espaceTransitaire, { prefix: '/transitaire', prisma, config });
+    await instance.register(espaceClient, { prefix: '/client', prisma, config });
   });
 
   return app;

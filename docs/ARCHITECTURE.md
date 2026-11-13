@@ -46,7 +46,11 @@ Un seul processus API (monolithe modulaire) contient : les routes, le worker AIS
   - `GET /transitaire/colis/:id` → 200 : le colis (même forme que la liste, avec `retard`). Colis inexistant, d'un autre transitaire ou id non UUID → même 404 « Colis introuvable. ».
   - `GET /transitaire/colis/:id/reports` → 200 : `[{ ancienneDate, nouvelleDate, raison, date, auteur: { id, nom } }]` par date croissante, tableau vide sans report (même 404).
   - `GET /transitaire/colis/:id/historique` → 200 : `[{ statut, date, auteur: { id, nom } }]` par date croissante (même 404). La date d'un nouvel événement est rendue strictement postérieure au précédent (écrite sous le verrou de ligne du colis), pour un tri sûr même à la milliseconde près.
-- `rattachement` : lier un colis à un client par code, compter les colis par téléphone.
+- `rattachement` (`apps/api/src/rattachement/`, espace client) : lier un colis à un client par code, compter les colis par téléphone (ADR 0003). Accès aux données dans `acces.ts` : le client ne lit un colis qu'à travers son lien (`ColisLien.clientId` = client du jeton).
+  - `GET /client/colis/en-attente` → 200 `{ nombre }` : colis sans lien dont `telephoneClient` est le téléphone du compte (les deux sont normalisés), tous statuts, sans aucun détail.
+  - `POST /client/colis/rattachement` `{ code }` → 201 (`ColisClientDto` : le colis sans `nomClient` ni `telephoneClient`, champs listés un à un dans `champsColisClient`) quand le lien est créé, 200 si le colis est déjà rattaché à ce compte (idempotent). Le code est normalisé (`normaliserCodeSuivi` : espaces retirés, majuscules) puis validé (`schemaRattachement`) ; un format invalide → 400 et ne consomme pas d'essai. Code inconnu ou colis rattaché à un autre compte → même 404 `{ message: "Code invalide ou déjà utilisé." }`, avec le même nombre de requêtes SQL (pas d'écart de durée). Le premier compte gagne : deux rattachements simultanés sont départagés par la contrainte unique `ColisLien.colisId`, le perdant reçoit le 404 générique.
+  - Blocage par compte (`rattachement/blocage.ts`, table `EchecRattachement`, même algorithme que la connexion) : la tentative est réservée de façon atomique avant la recherche du code ; 5 codes refusés consécutifs → 429 pendant 15 min, même avec un bon code ; seul un **nouveau** rattachement remet le compteur à zéro, sans effacer un blocage en cours ; un rattachement idempotent rend la tentative mais n'efface pas les échecs (sinon ressaisir son propre code relancerait sans fin la série d'essais). S'y ajoute une limite par IP : `RATTACHEMENT_LIMITE_PAR_MINUTE` requêtes par minute (10 par défaut), 429 avec `Retry-After` ; les adresses IPv6 sont regroupées par /64 (comportement par défaut de `@fastify/rate-limit` 11, fixé par un test).
+  - Les espaces reçoivent `{ prisma, config }` et les transmettent à leurs routes.
 - `notifications` : enregistrement des jetons push, envoi via Expo Push.
 - `retards` : tâche planifiée (toutes les 15 min) qui détecte les nouveaux retards et notifie une seule fois.
 - `positions` : worker AISstream, stockage de la dernière position, lecture par l'API. Interface isolée pour changer de fournisseur.
@@ -80,6 +84,7 @@ Entités principales :
 - **JetonPush** : utilisateur, jeton Expo, plateforme.
 - **RefreshToken** : utilisateur, empreinte, expiration, révocation.
 - **EchecConnexion** : téléphone normalisé, nombre d'échecs consécutifs, blocage jusqu'à, dernier échec.
+- **EchecRattachement** : client (clé, supprimé avec le compte), nombre de codes refusés consécutifs, blocage jusqu'à, dernier échec.
 - **PositionNavire** : mmsi, latitude, longitude, vitesse, cap, date du message.
 
 Invariants :
