@@ -5,6 +5,8 @@ import {
   PAR_PAGE_DEFAUT,
   PAGE_MAX,
   PAR_PAGE_MAX,
+  normaliserCodeSuivi,
+  schemaRattachement,
   schemaChangementStatut,
   schemaListeColis,
   schemaCreationColis,
@@ -351,5 +353,66 @@ describe('schemaListeColis', () => {
 
   it('accepte une recherche de 100 caractères', () => {
     expect(schemaListeColis.safeParse({ q: 'a'.repeat(100) }).success).toBe(true);
+  });
+});
+
+describe('normalisation du code de suivi saisi', () => {
+  it('met le code en majuscules', () => {
+    expect(normaliserCodeSuivi('abcdefghjk')).toBe('ABCDEFGHJK');
+  });
+
+  it('retire les espaces en bord de saisie', () => {
+    expect(normaliserCodeSuivi('  ABCDEFGHJK  ')).toBe('ABCDEFGHJK');
+  });
+
+  it('retire aussi les espaces à l’intérieur du code', () => {
+    expect(normaliserCodeSuivi(' abc de fghjk ')).toBe('ABCDEFGHJK');
+  });
+
+  it('retire les tabulations et les retours à la ligne', () => {
+    expect(normaliserCodeSuivi('ABCDE\tFGHJK\n')).toBe('ABCDEFGHJK');
+  });
+
+  it('laisse intact un code déjà normalisé', () => {
+    expect(normaliserCodeSuivi('ABCDEFGHJK')).toBe('ABCDEFGHJK');
+  });
+});
+
+describe('schéma de rattachement par code', () => {
+  it('accepte un code valide et renvoie le code normalisé', () => {
+    const r = schemaRattachement.safeParse({ code: ' abc de fghjk ' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.code).toBe('ABCDEFGHJK');
+  });
+
+  it('accepte un code de 10 caractères de l’alphabet déjà en majuscules', () => {
+    expect(schemaRattachement.safeParse({ code: '23456789AB' }).success).toBe(true);
+  });
+
+  it('refuse un code de 9 caractères', () => {
+    const r = schemaRattachement.safeParse({ code: 'ABCDEFGHJ' });
+    expect(r.success).toBe(false);
+    expect(chemins(r)).toContain('code');
+  });
+
+  it('refuse un code de 11 caractères', () => {
+    expect(schemaRattachement.safeParse({ code: 'ABCDEFGHJKM' }).success).toBe(false);
+  });
+
+  it('refuse un caractère hors alphabet (0, O, 1, I, L)', () => {
+    for (const c of ['0', 'O', '1', 'I', 'L']) {
+      expect(schemaRattachement.safeParse({ code: `ABCDEFGHJ${c}` }).success).toBe(false);
+    }
+  });
+
+  it('refuse un code vide ou fait seulement d’espaces', () => {
+    expect(schemaRattachement.safeParse({ code: '' }).success).toBe(false);
+    expect(schemaRattachement.safeParse({ code: '          ' }).success).toBe(false);
+  });
+
+  it('refuse un code absent ou qui n’est pas du texte', () => {
+    expect(schemaRattachement.safeParse({}).success).toBe(false);
+    expect(schemaRattachement.safeParse({ code: 1234567890 }).success).toBe(false);
+    expect(schemaRattachement.safeParse({ code: null }).success).toBe(false);
   });
 });

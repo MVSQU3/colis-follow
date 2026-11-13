@@ -68,3 +68,31 @@ describe('configuration de la limite de débit', () => {
     );
   });
 });
+
+describe('configuration de la limite de débit du rattachement', () => {
+  const base = { DATABASE_URL: DB, JWT_SECRET: SECRET };
+
+  it('par défaut : 10 tentatives par minute et par IP', () => {
+    expect(lireConfig(base).RATTACHEMENT_LIMITE_PAR_MINUTE).toBe(10);
+  });
+
+  it('lit la valeur fournie comme un entier', () => {
+    const config = lireConfig({ ...base, RATTACHEMENT_LIMITE_PAR_MINUTE: '25' });
+    expect(config.RATTACHEMENT_LIMITE_PAR_MINUTE).toBe(25);
+  });
+
+  it('refuse une valeur qui n’est pas faite de chiffres', () => {
+    expect(() => lireConfig({ ...base, RATTACHEMENT_LIMITE_PAR_MINUTE: 'abc' })).toThrow(
+      /RATTACHEMENT_LIMITE_PAR_MINUTE/,
+    );
+    expect(() => lireConfig({ ...base, RATTACHEMENT_LIMITE_PAR_MINUTE: '-5' })).toThrow(
+      /RATTACHEMENT_LIMITE_PAR_MINUTE/,
+    );
+  });
+
+  it('refuse zéro', () => {
+    expect(() => lireConfig({ ...base, RATTACHEMENT_LIMITE_PAR_MINUTE: '0' })).toThrow(
+      /RATTACHEMENT_LIMITE_PAR_MINUTE/,
+    );
+  });
+});
