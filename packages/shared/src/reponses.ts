@@ -2,7 +2,7 @@ import type { Retard } from './retard.js';
 import type { Mode, Statut } from './statuts.js';
 
 /*
- * Formes des réponses JSON de l'API colis (espace transitaire), partagées avec les apps.
+ * Formes des réponses JSON de l'API colis (espaces transitaire et client), partagées avec les apps.
  * Dates de jour au format « AAAA-MM-JJ », horodatages en ISO 8601.
  */
 

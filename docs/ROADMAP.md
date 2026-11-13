@@ -180,15 +180,15 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : schémas zod dans shared ; compteur d'échecs en base sur le modèle d'`EchecConnexion` (réservation atomique de la tentative) → migration à valider. Pas de comparaison entre le téléphone du compte et celui du colis : le code suffit (ADR 0003, flux « Rattachement » de l'architecture).
 - **Dépend de** : —
 
-### #30 — Liste et détail des colis du client (API) · [feature] · statut : à faire
+### #30 — Liste et détail des colis du client (API) · [feature] · statut : terminé
 
 - **US liée** : US-05
 - **Contexte** : le client lit ses colis rattachés, jamais ceux des autres.
 - **Critères d'acceptation** :
-  - [ ] `GET /client/colis` (paginé) renvoie les colis rattachés au client : code, statut, mode, dates prévues courante et initiale, retard (`calculerRetard`), nom de l'entreprise du transitaire.
-  - [ ] `GET /client/colis/:id`, `/historique` et `/reports` renvoient le détail, l'historique des statuts et les reports (avec la raison).
-  - [ ] Colis d'un autre client, non rattaché ou id invalide : même 404 (test d'isolation sur chaque route).
-  - [ ] Un colis livré n'affiche plus de retard.
+  - [x] `GET /client/colis` (paginé) renvoie les colis rattachés au client : code, statut, mode, dates prévues courante et initiale, retard (`calculerRetard`), nom de l'entreprise du transitaire.
+  - [x] `GET /client/colis/:id`, `/historique` et `/reports` renvoient le détail, l'historique des statuts et les reports (avec la raison).
+  - [x] Colis d'un autre client, non rattaché ou id invalide : même 404 (test d'isolation sur chaque route).
+  - [x] Un colis livré n'affiche plus de retard.
 - **Notes techniques** : filtre par lien client dans `acces.ts` (jamais dans la route) ; reprendre les formes `ColisDto`, `EvenementStatut` et `ReportDateDto` sans exposer les identifiants internes du transitaire.
 - **Dépend de** : #29 (pour rattacher dans les tests)
 
