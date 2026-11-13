@@ -224,6 +224,7 @@ describe('critère 2 : rattachement par code valide et libre', () => {
         'creeLe',
         'datePrevueCourante',
         'datePrevueInitiale',
+        'entrepriseTransitaire',
         'id',
         'identifiantTransport',
         'livreLe',
