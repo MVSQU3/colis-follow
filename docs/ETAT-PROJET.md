@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M2 — Client mobile (9 issues, GitHub #29 à #37)
 **Dernière mise à jour** : 2026-11-15
-**Prochaine action** : `/projet:feature 37` (parcours client de bout en bout + démo Expo Go)
+**Prochaine action** : finir la démo M2 sur Expo Go (environnement prêt, colis de démo créés et retard simulé ; étapes 2 à 14 de `docs/demo/M2.md`, captures dans `docs/demo/captures/`), puis `/projet:feature 37` pour commiter les captures, fusionner la PR #48 et clôturer M2
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
@@ -14,7 +14,7 @@
 
 ## Mener
 - Milestones : voir `docs/ROADMAP.md`
-- Issue en cours : aucune
+- Issue en cours : #37 parcours client de bout en bout (branche `feat/37-parcours-client`) : test d'intégration `apps/api/test/parcours-client.integration.test.ts` fait (passage du temps simulé par l'horloge de vitest, sans écriture en base) ; liste de vérification de la démo prête ; PR ouverte, non fusionnée tant que les captures de la démo ne sont pas ajoutées (choix de l'utilisateur, 2026-11-15)
 - Décisions de cadrage M2 (validées le 2026-11-12) : le code de suivi suffit pour rattacher un colis, sans comparer le téléphone du compte à celui du colis (ADR 0003) ; pas d'e2e mobile automatisé en v1 (test d'intégration API du parcours client + démonstration sur Expo Go, #37) ; réutilisation du kit `ui-kit-react-native` (sans licence) confirmée par l'utilisateur.
 - Terminées (M1) : #1 base PostgreSQL, Prisma et modèle initial ; #2 inscription et connexion (API) ; #3 renouvellement, déconnexion, blocage, rôles et limite de débit ; #4 création de colis et modification de l'identifiant navire/vol (API) ; #5 changement de statut et historique (API) ; #6 report de la date prévue (API) ; #7 liste, recherche et retards (API) ; #8 kit UI web `ui-kit-react` ; #9 web : inscription, connexion et session du transitaire ; #10 web : liste des colis, détail, statut et report ; #11 web : création d'un colis ; #12 intégration continue GitHub Actions ; #13 test e2e Playwright du parcours transitaire (13/13 : M1 terminé, démonstration e2e du 2026-11-12 : `1 passed (8.3s)`, milestone GitHub fermé)
 - À planifier avant la production : purge des jetons de renouvellement expirés et des lignes `EchecConnexion` (tâche planifiée) ; période de grâce (ou rotation idempotente) sur `/auth/renouvellement` pour qu'une réponse perdue sur réseau mobile ne révoque pas toutes les sessions (revue de #32, complètera l'ADR 0006) ; profils EAS de production sans trafic en clair ; compose de production sans port API publié et `TRUST_PROXY` réglé

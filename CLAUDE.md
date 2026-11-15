@@ -12,6 +12,7 @@ Suivi de colis Chine → Afrique de l'Ouest (aérien et maritime) : app mobile p
 - E2E : `pnpm e2e` (Playwright, Chromium ; une fois : `pnpm --filter @colis-follow/e2e exec playwright install chromium`)
 - À venir : `pnpm db:migrate` (Prisma, validation humaine requise)
 - TypeScript reste en 6.x : typescript-eslint ne supporte pas encore la 7.
+- Ne jamais lancer de tests d'intégration en parallèle (plusieurs sous-agents ou terminaux) : la base de test est partagée et vidée à chaque test, d'où de faux échecs.
 
 ## Architecture
 
