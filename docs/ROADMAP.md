@@ -248,7 +248,7 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
   - [x] Dates affichées dans le fuseau du téléphone (RG-06).
 - **Dépend de** : #30, #33
 
-### #36 — Mobile : consultation hors connexion · [feature] · statut : à faire
+### #36 — Mobile : consultation hors connexion · [feature] · statut : terminé
 
 - **US liée** : US-10
 - **Contexte** : avec un réseau faible, le client doit pouvoir revoir ses derniers colis sans connexion.
