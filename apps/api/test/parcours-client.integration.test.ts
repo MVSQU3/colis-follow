@@ -135,6 +135,8 @@ describe('parcours client de bout en bout (#37)', () => {
     // 5. Quatre jours plus tard (date prévue dépassée de 3 jours), A se reconnecte.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(maintenant.getTime() + 4 * MS_PAR_JOUR));
+    // Le jeton d'accès (15 min) a expiré : il faut se reconnecter.
+    expect((await get('/client/colis', a.jetonAcces)).statusCode).toBe(401);
     const a2 = await connecter(clientA.telephone);
 
     const liste = await get('/client/colis', a2.jetonAcces);
@@ -159,6 +161,7 @@ describe('parcours client de bout en bout (#37)', () => {
     expect((await get('/client/colis', b2.jetonAcces)).json()).toMatchObject({ elements: [] });
     expect((await get(`/client/colis/${colis.id}`, b2.jetonAcces)).statusCode).toBe(404);
     expect((await get(`/client/colis/${colis.id}/historique`, b2.jetonAcces)).statusCode).toBe(404);
+    expect((await get(`/client/colis/${colis.id}/reports`, b2.jetonAcces)).statusCode).toBe(404);
     const volB = await rattacher(colis.codeSuivi, b2.jetonAcces);
     expect(volB.statusCode).toBe(404);
     expect(volB.json()).toMatchObject({ message: MESSAGE_GENERIQUE });
