@@ -116,7 +116,7 @@ describe('parcours client de bout en bout (#37)', () => {
 
     // 3. Il le rattache avec le code de suivi.
     const rattachement = await rattacher(colis.codeSuivi, a.jetonAcces);
-    expect(rattachement.statusCode).toBe(200);
+    expect(rattachement.statusCode).toBe(201);
     expect(rattachement.json()).toMatchObject({
       id: colis.id,
       codeSuivi: colis.codeSuivi,
@@ -160,7 +160,7 @@ describe('parcours client de bout en bout (#37)', () => {
     expect((await get(`/client/colis/${colis.id}`, b2.jetonAcces)).statusCode).toBe(404);
     expect((await get(`/client/colis/${colis.id}/historique`, b2.jetonAcces)).statusCode).toBe(404);
     const volB = await rattacher(colis.codeSuivi, b2.jetonAcces);
-    expect(volB.statusCode).toBe(400);
+    expect(volB.statusCode).toBe(404);
     expect(volB.json()).toMatchObject({ message: MESSAGE_GENERIQUE });
     const inconnu = await rattacher('ZZZZZZZZZZ', b2.jetonAcces);
     expect(inconnu.statusCode).toBe(volB.statusCode);
