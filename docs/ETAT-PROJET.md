@@ -3,7 +3,7 @@
 **Phase actuelle** : Mener
 **Milestone courant** : M2 — Client mobile (9 issues, GitHub #29 à #37)
 **Dernière mise à jour** : 2026-11-15
-**Prochaine action** : démo M2 sur Expo Go par l'utilisateur (liste de vérification `docs/demo/M2.md`, captures dans `docs/demo/captures/`), puis fusion de la PR de #37 et clôture de M2
+**Prochaine action** : finir la démo M2 sur Expo Go (environnement prêt, colis de démo créés et retard simulé ; étapes 2 à 14 de `docs/demo/M2.md`, captures dans `docs/demo/captures/`), puis `/projet:feature 37` pour commiter les captures, fusionner la PR #48 et clôturer M2
 
 ## Démarrer
 - [x] Brief (`docs/brief.md`)
