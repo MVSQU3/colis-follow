@@ -6,11 +6,13 @@ import {
   type ReportDateClientDto,
 } from '@colis-follow/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErreurApi, MESSAGE_PAR_DEFAUT } from '../api/erreurs';
+import { enregistrerDetail, lireDetail } from '../cache/cacheColis';
+import { useReseauCoupe } from '../cache/useReseauCoupe';
 import { estLivre, joursRetardAffiches, toneStatut } from '../colis/affichage';
 import { lireColis, lireHistorique, lireReports } from '../colis/api';
 import {
@@ -24,6 +26,7 @@ import {
 import { formaterHorodatage, formaterJour, jours, libelleRetard } from '../core/dates';
 import { useSession } from '../session/useSession';
 import { space, useKitText, useKitTheme } from '../theme';
+import { BandeauHorsLigne } from './BandeauHorsLigne';
 
 interface Donnees {
   colis: ColisClientDto;
@@ -35,11 +38,15 @@ type Etat =
   | { type: 'chargement' }
   | { type: 'introuvable' }
   | { type: 'erreur'; message: string }
-  | { type: 'pret'; donnees: Donnees };
+  /** Hors connexion sans cache de ce colis. */
+  | { type: 'indisponible' }
+  /** `cache` : données du cache, affichées hors connexion. `miseAJour` : heure des données. */
+  | { type: 'pret'; donnees: Donnees; miseAJour: string; cache: boolean };
 
 /**
  * Détail d'un colis rattaché (US-05) : dates prévues, retard, historique des statuts et reports
- * avec leur raison. Un colis livré n'affiche plus de retard.
+ * avec leur raison. Un colis livré n'affiche plus de retard. Hors connexion (US-10) : dernier
+ * cache de ce colis pour le compte, avec un bandeau.
  */
 export default function ColisDetailEcran() {
   // Lien profond mal formé : tableau ou absence ; l'API répond alors 404 (« Colis introuvable »).
@@ -48,12 +55,40 @@ export default function ColisDetailEcran() {
   const router = useRouter();
   const { colors } = useKitTheme();
   const insets = useSafeAreaInsets();
-  const { etat: etatSession, requeteProtegee } = useSession();
+  const {
+    etat: etatSession,
+    utilisateur,
+    requeteProtegee,
+    restaurer,
+    compteConnecte,
+  } = useSession();
+  const idCompte = utilisateur?.id ?? null;
+  const reseauCoupe = useReseauCoupe();
   const [etat, setEtat] = useState<Etat>({ type: 'chargement' });
   const [actualisation, setActualisation] = useState(false);
+  /** Incrémentée à chaque chargement : une réponse ou une lecture du cache dépassée est ignorée. */
+  const generation = useRef(0);
+
+  /** Dernier cache de ce colis pour le compte ; sans cache, « indisponible hors connexion ». */
+  const afficherCache = useCallback(
+    async (depart = ++generation.current) => {
+      const cache = idCompte && id ? await lireDetail(idCompte, id) : null;
+      if (depart !== generation.current) return;
+      if (cache) {
+        setEtat({
+          type: 'pret',
+          donnees: cache.donnees,
+          miseAJour: cache.enregistreLe,
+          cache: true,
+        });
+      } else setEtat({ type: 'indisponible' });
+    },
+    [idCompte, id],
+  );
 
   /** Charge le colis, son historique et ses reports ; l'affichage reste en place pendant l'appel. */
   const charger = useCallback(async () => {
+    const depart = ++generation.current;
     if (!id) {
       setEtat({ type: 'introuvable' });
       return;
@@ -64,29 +99,44 @@ export default function ColisDetailEcran() {
         lireHistorique(requeteProtegee, id),
         lireReports(requeteProtegee, id),
       ]);
-      setEtat({ type: 'pret', donnees: { colis, historique, reports } });
+      if (depart !== generation.current) return;
+      const donnees = { colis, historique, reports };
+      setEtat({ type: 'pret', donnees, miseAJour: new Date().toISOString(), cache: false });
+      // Seulement si la session du compte est encore ouverte (pas après une déconnexion).
+      if (idCompte && compteConnecte() === idCompte) void enregistrerDetail(idCompte, id, donnees);
     } catch (e) {
+      if (depart !== generation.current) return;
       if (e instanceof ErreurApi && e.statut === 404) setEtat({ type: 'introuvable' });
+      else if (e instanceof ErreurApi && e.estInjoignable) await afficherCache(depart);
       else
         setEtat({
           type: 'erreur',
           message: e instanceof ErreurApi ? e.message : MESSAGE_PAR_DEFAUT,
         });
     }
-  }, [requeteProtegee, id]);
+  }, [requeteProtegee, id, idCompte, compteConnecte, afficherCache]);
 
   useEffect(() => {
     if (etatSession === 'connecte') void charger();
-  }, [etatSession, charger]);
+    // Ouverture sans réseau avec un compte connu : lecture seule du cache.
+    else if (etatSession === 'injoignable') void afficherCache();
+    // Session fermée : une réponse ou une lecture du cache encore en cours est ignorée.
+    else generation.current += 1;
+  }, [etatSession, charger, afficherCache]);
 
   const actualiser = async () => {
     setActualisation(true);
     try {
-      await charger();
+      // Session non vérifiée (ouverture hors connexion) : le colis se recharge une fois connecté.
+      if (etatSession === 'injoignable') await restaurer();
+      else await charger();
     } finally {
       setActualisation(false);
     }
   };
+
+  const horsLigne =
+    reseauCoupe || etatSession === 'injoignable' || (etat.type === 'pret' && etat.cache);
 
   const reessayer = () => {
     setEtat({ type: 'chargement' });
@@ -135,8 +185,17 @@ export default function ColisDetailEcran() {
         />
       ) : etat.type === 'erreur' ? (
         <ErrorState subtitle={etat.message} onRetry={reessayer} />
+      ) : etat.type === 'indisponible' ? (
+        <ErrorState
+          title="Ce colis n’est pas disponible hors connexion"
+          subtitle="Il s’affichera ici après une consultation avec une connexion."
+          onRetry={reessayer}
+        />
       ) : (
-        <Detail donnees={etat.donnees} />
+        <>
+          {horsLigne ? <BandeauHorsLigne miseAJour={etat.miseAJour} /> : null}
+          <Detail donnees={etat.donnees} />
+        </>
       )}
     </ScrollView>
   );

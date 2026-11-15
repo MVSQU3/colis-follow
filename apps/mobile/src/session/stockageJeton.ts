@@ -19,3 +19,15 @@ export const stockageSecurise: StockageJeton = {
   ecrire: (jeton) => SecureStore.setItemAsync(CLE_JETON_RENOUVELLEMENT, jeton, OPTIONS),
   effacer: () => SecureStore.deleteItemAsync(CLE_JETON_RENOUVELLEMENT, OPTIONS),
 };
+
+/**
+ * Dernier compte connecté (profil public, JSON), pour ouvrir le cache hors connexion (US-10)
+ * quand le serveur est injoignable au démarrage. Effacé à chaque fermeture de session.
+ */
+export const CLE_UTILISATEUR = 'colis-follow.utilisateur';
+
+export const stockageCompte: StockageJeton = {
+  lire: () => SecureStore.getItemAsync(CLE_UTILISATEUR, OPTIONS),
+  ecrire: (compte) => SecureStore.setItemAsync(CLE_UTILISATEUR, compte, OPTIONS),
+  effacer: () => SecureStore.deleteItemAsync(CLE_UTILISATEUR, OPTIONS),
+};

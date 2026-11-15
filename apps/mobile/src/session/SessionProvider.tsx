@@ -23,6 +23,11 @@ export interface Session {
   inscrire: GestionnaireSession['inscrire'];
   deconnecter: GestionnaireSession['deconnecter'];
   requeteProtegee: GestionnaireSession['requeteProtegee'];
+  /**
+   * Identifiant du compte dont la session est ouverte, lu au moment de l'appel (null sinon).
+   * Une réponse arrivée après une déconnexion ou un changement de compte n'écrit pas le cache.
+   */
+  compteConnecte: () => string | null;
 }
 
 export const SessionContext = createContext<Session | null>(null);
@@ -56,6 +61,7 @@ export function SessionProvider({
       inscrire: g.inscrire,
       deconnecter: g.deconnecter,
       requeteProtegee: g.requeteProtegee,
+      compteConnecte: () => (g.etat() === 'connecte' ? (g.utilisateur()?.id ?? null) : null),
     }),
     [etat, utilisateur, g],
   );

@@ -34,14 +34,16 @@ interface Props {
   /** Colis en attente de rattachement ; `null` tant qu'il n'est pas connu. */
   nombre: number | null;
   onAjoute: (colis: ColisClientDto) => void;
+  /** Hors connexion (US-10) : aucune écriture, saisie et envoi désactivés. */
+  horsLigne?: boolean;
 }
 
 /**
  * Rattachement d'un colis par son code de suivi (ADR 0003) : nombre de colis enregistrés avec
  * le numéro du client, sans détail, puis saisie du code. Un blocage (429) désactive la saisie
- * pendant le délai annoncé par l'API.
+ * pendant le délai annoncé par l'API ; hors connexion, elle est désactivée aussi.
  */
-export function RattachementCarte({ nombre, onAjoute }: Props) {
+export function RattachementCarte({ nombre, onAjoute, horsLigne = false }: Props) {
   const t = useKitText();
   const snack = useKitSnack();
   const { requeteProtegee } = useSession();
@@ -69,8 +71,10 @@ export function RattachementCarte({ nombre, onAjoute }: Props) {
     }, Math.min(secondes, ATTENTE_MAX_S) * 1000);
   };
 
+  const inactif = bloque || horsLigne;
+
   const ajouter = async () => {
-    if (enCours.current) return;
+    if (enCours.current || horsLigne) return;
     enCours.current = true;
     setEnvoi(true);
     setErreur(null);
@@ -110,7 +114,8 @@ export function RattachementCarte({ nombre, onAjoute }: Props) {
           setCode(v);
           if (!bloque) setErreur(null);
         }}
-        enabled={!bloque}
+        enabled={!inactif}
+        helper={horsLigne ? 'Connexion requise pour ajouter un colis' : undefined}
         errorText={erreur ?? undefined}
       />
       <KitButton
@@ -120,7 +125,7 @@ export function RattachementCarte({ nombre, onAjoute }: Props) {
         size="large"
         expand
         loading={envoi}
-        onPress={bloque || code.trim() === '' ? undefined : () => void ajouter()}
+        onPress={inactif || code.trim() === '' ? undefined : () => void ajouter()}
       />
     </KitCard>
   );

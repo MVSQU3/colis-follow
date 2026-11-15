@@ -133,7 +133,10 @@ describe('critère 2 : rattachement par code', () => {
     expect(await screen.findByText('Code mal formé.')).toBeTruthy();
   });
 
-  it('réseau coupé : message d’injoignabilité, saisie reste active', async () => {
+  // Adapté pour #36 : seul l'échec détecté à l'envoi (expo-network indique encore « connecté »)
+  // garde la saisie active ; quand expo-network signale « hors ligne », elle est désactivée
+  // (voir horsLigne.test.tsx, critère 3).
+  it('réseau coupé détecté seulement à l’envoi : message d’injoignabilité, saisie reste active', async () => {
     installerReseau({ ...base(1), 'POST /client/colis/rattachement': 'reseau' });
     await rendre();
     await saisir('23456789AB');

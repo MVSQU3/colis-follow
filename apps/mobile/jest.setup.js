@@ -39,3 +39,34 @@ jest.mock('expo-secure-store', () => {
 });
 
 /* RG-06 : le fuseau de test (UTC+1) est fixé dans jest.global-setup.js. */
+
+/*
+ * expo-network simulé : état modulaire (connecté par défaut) lu par `useNetworkState`, qui re-rend
+ * les composants à chaque changement. Les tests le pilotent par `src/test/etatReseau.ts`
+ * (`__definirReseau(partiel)`, `__reinitialiserReseau()`).
+ */
+jest.mock('expo-network', () => {
+  const React = require('react');
+  const DEFAUT = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
+  let etat = { ...DEFAUT };
+  const ecouteurs = new Set();
+  const abonner = (ecouteur) => {
+    ecouteurs.add(ecouteur);
+    return () => ecouteurs.delete(ecouteur);
+  };
+  const definir = (suivant) => {
+    etat = suivant;
+    ecouteurs.forEach((ecouteur) => ecouteur());
+  };
+  return {
+    useNetworkState: () => React.useSyncExternalStore(abonner, () => etat),
+    getNetworkStateAsync: jest.fn(async () => etat),
+    addNetworkStateListener: jest.fn((ecouteur) => {
+      const surChangement = () => ecouteur(etat);
+      ecouteurs.add(surChangement);
+      return { remove: () => ecouteurs.delete(surChangement) };
+    }),
+    __definirReseau: (partiel) => definir({ ...etat, ...partiel }),
+    __reinitialiserReseau: () => definir({ ...DEFAUT }),
+  };
+});

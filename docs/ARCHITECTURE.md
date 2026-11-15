@@ -108,6 +108,9 @@ Invariants :
 **Position maritime** : le worker ouvre une connexion AISstream avec la liste des MMSI des colis maritimes actifs (rafraîchie quand la liste change), enregistre la dernière position par MMSI. L'API renvoie la position avec son horodatage ; si elle est absente ou trop ancienne, le client affiche « Position indisponible ». Reconnexion automatique avec attente progressive.
 
 **Réseau faible (mobile)** : la liste et le détail sont mis en cache localement après chaque réponse réussie ; hors connexion, affichage du cache avec l'heure de dernière mise à jour, sans actions d'écriture.
+- Cache AsyncStorage (`apps/mobile/src/cache/cacheColis.ts`), propre au compte : clés `colis-follow.cache.<idCompte>.liste` (liste chargée cumulée et total) et `….colis.<idColis>` (colis, historique, reports), chaque entrée avec son heure d'enregistrement. Il ne contient que la réponse client (ni nom ni téléphone du destinataire).
+- « Hors connexion » : `expo-network` signale l'absence de réseau ou d'Internet, ou la dernière requête a échoué faute de joindre le serveur (`ErreurApi.estInjoignable`), ou la session n'a pas pu être vérifiée au démarrage. Bandeau « Hors connexion · Données peut-être périmées » avec l'heure ; saisie du code de suivi désactivée ; « Voir plus » masqué.
+- Ouverture sans réseau : le dernier compte connecté (profil public) est gardé dans SecureStore (`colis-follow.utilisateur`) ; la session reste `injoignable` (non vérifiée) mais l'accueil et le détail s'ouvrent en lecture seule sur le cache de ce compte. Toute fermeture de session (déconnexion, session perdue, compte refusé) efface le compte gardé et tout le cache.
 
 ## Sécurité
 - Authentification : ADR 0006. Chaque route vérifie le rôle puis la propriété de la ressource (autorisation par objet).
