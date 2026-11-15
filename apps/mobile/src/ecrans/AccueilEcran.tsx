@@ -3,12 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MESSAGE_PAR_DEFAUT, ErreurApi } from '../api/erreurs';
+import { MESSAGE_INJOIGNABLE, MESSAGE_PAR_DEFAUT, ErreurApi } from '../api/erreurs';
+import { enregistrerListe, lireListe } from '../cache/cacheColis';
+import { useReseauCoupe } from '../cache/useReseauCoupe';
 import { compterEnAttente, listerMesColis } from '../colis/api';
 import { KitButton, KitCard, PageHeader, SegmentedToggle, type SegmentOption } from '../components';
 import { useSession } from '../session/useSession';
 import { useThemeStore, type ModePreference } from '../store/themeStore';
 import { space, useKitText, useKitTheme } from '../theme';
+import { BandeauHorsLigne } from './BandeauHorsLigne';
 import { MesColisCarte } from './MesColisCarte';
 import { RattachementCarte } from './RattachementCarte';
 
@@ -19,9 +22,9 @@ const MODES: SegmentOption<ModePreference>[] = [
 ];
 
 /**
- * Accueil du client connecté : rattachement d'un colis par code (ADR 0003), colis suivis
- * (version minimale en attendant #35), apparence et déconnexion. Le retour à la connexion est
- * fait par le layout `(protege)`.
+ * Accueil du client connecté : rattachement d'un colis par code (ADR 0003), colis suivis,
+ * apparence et déconnexion. Le retour à la connexion est fait par le layout `(protege)`.
+ * Hors connexion (US-10) : liste du dernier cache du compte, bandeau, aucune écriture.
  */
 export default function AccueilEcran() {
   const { colors } = useKitTheme();
@@ -29,7 +32,9 @@ export default function AccueilEcran() {
   const insets = useSafeAreaInsets();
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
-  const { etat, utilisateur, deconnecter, requeteProtegee } = useSession();
+  const { etat, utilisateur, deconnecter, requeteProtegee, restaurer } = useSession();
+  const idCompte = utilisateur?.id ?? null;
+  const reseauCoupe = useReseauCoupe();
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
   const [enAttente, setEnAttente] = useState<number | null>(null);
   const [mesColis, setMesColis] = useState<ColisClientDto[] | null>(null);
@@ -38,33 +43,75 @@ export default function AccueilEcran() {
   const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [actualisation, setActualisation] = useState(false);
   const [chargementSuite, setChargementSuite] = useState(false);
+  /** Heure des données affichées (réponse reçue ou cache), pour le bandeau hors connexion. */
+  const [miseAJour, setMiseAJour] = useState<string | null>(null);
+  /** Dernière requête de la liste échouée faute de réseau (réseau faible, serveur injoignable). */
+  const [echecReseau, setEchecReseau] = useState(false);
   /** Incrémentée à chaque rechargement : une page suivante demandée avant est ignorée. */
   const generation = useRef(0);
+
+  const horsLigne = reseauCoupe || echecReseau || etat === 'injoignable';
+
+  /** Affiche le dernier cache du compte ; sans cache, le message d'injoignabilité. */
+  const afficherCache = useCallback(async () => {
+    const cache = idCompte ? await lireListe(idCompte) : null;
+    if (!cache) {
+      setErreurListe(MESSAGE_INJOIGNABLE);
+      return;
+    }
+    setMesColis(cache.donnees.elements);
+    setTotal(cache.donnees.total);
+    setMiseAJour(cache.enregistreLe);
+    setErreurListe(null);
+  }, [idCompte]);
 
   /** Recharge le nombre de colis en attente et la première page de la liste. */
   const charger = useCallback(async () => {
     generation.current += 1;
+    const depart = generation.current;
     setErreurListe(null);
     const [nombre, premiere] = await Promise.allSettled([
       compterEnAttente(requeteProtegee),
       listerMesColis(requeteProtegee, 1),
     ]);
+    if (depart !== generation.current) return;
     if (nombre.status === 'fulfilled') setEnAttente(nombre.value);
     if (premiere.status === 'fulfilled') {
-      setMesColis(premiere.value.elements);
-      setTotal(premiere.value.total);
+      const { elements, total: nouveauTotal } = premiere.value;
+      setMesColis(elements);
+      setTotal(nouveauTotal);
       setPage(1);
+      setMiseAJour(new Date().toISOString());
+      setEchecReseau(false);
+      if (idCompte) void enregistrerListe(idCompte, { elements, total: nouveauTotal });
+    } else if (estInjoignable(premiere.reason)) {
+      setEchecReseau(true);
+      await afficherCache();
     } else setErreurListe(messageErreur(premiere.reason));
-  }, [requeteProtegee]);
+  }, [requeteProtegee, idCompte, afficherCache]);
 
   useEffect(() => {
     if (etat === 'connecte') void charger();
-  }, [etat, charger]);
+    // Ouverture sans réseau avec un compte connu : lecture seule du cache.
+    else if (etat === 'injoignable') void afficherCache();
+  }, [etat, charger, afficherCache]);
+
+  /** Retour du réseau après un échec : nouvel essai (session à vérifier si besoin). */
+  const precedentCoupe = useRef(reseauCoupe);
+  useEffect(() => {
+    const revenu = precedentCoupe.current && !reseauCoupe;
+    precedentCoupe.current = reseauCoupe;
+    if (!revenu) return;
+    if (etat === 'injoignable') void restaurer();
+    else if (etat === 'connecte' && echecReseau) void charger();
+  }, [reseauCoupe, etat, echecReseau, restaurer, charger]);
 
   const actualiser = async () => {
     setActualisation(true);
     try {
-      await charger();
+      // Session non vérifiée (ouverture hors connexion) : la liste se recharge une fois connecté.
+      if (etat === 'injoignable') await restaurer();
+      else await charger();
     } finally {
       setActualisation(false);
     }
@@ -77,12 +124,14 @@ export default function AccueilEcran() {
     try {
       const suivante = await listerMesColis(requeteProtegee, page + 1);
       if (depart !== generation.current) return;
-      setMesColis((actuels) => {
-        const deja = new Set((actuels ?? []).map((c) => c.id));
-        return [...(actuels ?? []), ...suivante.elements.filter((c) => !deja.has(c.id))];
-      });
+      const actuels = mesColis ?? [];
+      const deja = new Set(actuels.map((c) => c.id));
+      const cumul = [...actuels, ...suivante.elements.filter((c) => !deja.has(c.id))];
+      setMesColis(cumul);
       setTotal(suivante.total);
       setPage(page + 1);
+      setMiseAJour(new Date().toISOString());
+      if (idCompte) void enregistrerListe(idCompte, { elements: cumul, total: suivante.total });
     } catch (e) {
       if (depart === generation.current) setErreurListe(messageErreur(e));
     } finally {
@@ -121,7 +170,10 @@ export default function AccueilEcran() {
         title="Colis Follow"
         subtitle="Suivi de vos colis de la Chine à l’Afrique de l’Ouest"
       />
-      <RattachementCarte nombre={enAttente} onAjoute={() => void charger()} />
+      {horsLigne && mesColis !== null && miseAJour ? (
+        <BandeauHorsLigne miseAJour={miseAJour} />
+      ) : null}
+      <RattachementCarte nombre={enAttente} onAjoute={() => void charger()} horsLigne={horsLigne} />
       <MesColisCarte
         colis={mesColis}
         total={total}
@@ -129,6 +181,7 @@ export default function AccueilEcran() {
         onReessayer={() => void charger()}
         onVoirPlus={() => void voirPlus()}
         chargementSuite={chargementSuite || actualisation}
+        horsLigne={horsLigne}
       />
       <KitCard title="Apparence" icon="mi:palette">
         <Text style={[t.bodySm, styles.texte]}>
@@ -157,6 +210,7 @@ export default function AccueilEcran() {
 }
 
 const messageErreur = (e: unknown) => (e instanceof ErreurApi ? e.message : MESSAGE_PAR_DEFAUT);
+const estInjoignable = (e: unknown) => e instanceof ErreurApi && e.estInjoignable;
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: space.s4, gap: space.s4 },

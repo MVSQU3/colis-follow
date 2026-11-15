@@ -9,14 +9,15 @@ import { useKitTheme } from '../../theme/useKitTheme';
 
 /**
  * Écrans réservés au client connecté : sans session, retour à la connexion. Serveur injoignable
- * à l'ouverture (jeton conservé mais non vérifié) : message et nouvel essai.
+ * à l'ouverture (jeton conservé mais non vérifié) : avec un compte connu, consultation du cache
+ * en lecture seule (US-10) ; sinon, message et nouvel essai.
  */
 export default function ProtegeLayout() {
-  const { etat, restaurer } = useSession();
+  const { etat, utilisateur, restaurer } = useSession();
   const { colors } = useKitTheme();
   if (etat === 'chargement') return null;
   if (etat === 'deconnecte') return <Redirect href="/connexion" />;
-  if (etat === 'injoignable') {
+  if (etat === 'injoignable' && !utilisateur) {
     return (
       <View style={[styles.centre, { backgroundColor: colors.background }]}>
         <ErrorState

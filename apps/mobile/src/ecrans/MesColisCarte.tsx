@@ -17,6 +17,8 @@ interface Props {
   onReessayer: () => void;
   onVoirPlus: () => void;
   chargementSuite: boolean;
+  /** Hors connexion : liste du cache, sans « Voir plus ». */
+  horsLigne?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function MesColisCarte({
   onReessayer,
   onVoirPlus,
   chargementSuite,
+  horsLigne = false,
 }: Props) {
   const t = useKitText();
   return (
@@ -56,7 +59,7 @@ export function MesColisCarte({
           {colis.map((c) => (
             <LigneColis key={c.id} colis={c} />
           ))}
-          {colis.length < total ? (
+          {colis.length < total && !horsLigne ? (
             <KitButton
               label="Voir plus"
               variant="outline"

@@ -2,9 +2,13 @@ import type { EntreeConnexion, ReponseAuth, UtilisateurPublic } from '@colis-fol
 
 import { appelerApi, type OptionsAppel } from '../api/client';
 import { ErreurApi, MESSAGE_RESERVE_CLIENTS, MESSAGE_SESSION_EXPIREE } from '../api/erreurs';
-import { stockageSecurise, type StockageJeton } from './stockageJeton';
+import { viderCache } from '../cache/cacheColis';
+import { stockageCompte, stockageSecurise, type StockageJeton } from './stockageJeton';
 
-/** `injoignable` : jeton conservé mais serveur injoignable à l'ouverture (session non vérifiée). */
+/**
+ * `injoignable` : jeton conservé mais serveur injoignable à l'ouverture (session non vérifiée).
+ * `utilisateur()` donne alors le dernier compte connecté, s'il est connu, pour lire son cache.
+ */
 export type EtatSession = 'chargement' | 'connecte' | 'deconnecte' | 'injoignable';
 
 export interface EntreeInscriptionClient {
@@ -28,6 +32,8 @@ export interface GestionnaireSession {
 
 export interface DependancesSession {
   stockage?: StockageJeton;
+  /** Dernier compte connecté (JSON de `UtilisateurPublic`). */
+  compte?: StockageJeton;
 }
 
 /**
@@ -51,6 +57,7 @@ export const DELAI_RENOUVELLEMENT_MS = 30_000;
  */
 export function creerGestionnaireSession({
   stockage = stockageSecurise,
+  compte = stockageCompte,
 }: DependancesSession = {}): GestionnaireSession {
   let etat: EtatSession = 'chargement';
   let utilisateur: UtilisateurPublic | null = null;
@@ -107,13 +114,27 @@ export function creerGestionnaireSession({
       }
     }
     definir('connecte', reponse.utilisateur, reponse.jetonAcces);
+    // Pour l'ouverture hors connexion ; un échec d'écriture ne bloque pas la session.
+    await compte.ecrire(JSON.stringify(reponse.utilisateur)).catch(() => undefined);
     return reponse.utilisateur;
   };
 
+  const lireCompte = async (): Promise<UtilisateurPublic | null> => {
+    try {
+      const brut = await compte.lire();
+      if (!brut) return null;
+      const lu = JSON.parse(brut) as Partial<UtilisateurPublic> | null;
+      return lu && typeof lu.id === 'string' ? (lu as UtilisateurPublic) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /** Toute fermeture de session (déconnexion, session perdue, compte refusé) vide le cache. */
   const fermer = async () => {
     jetonRenouvellement = null;
     definir('deconnecte', null, null);
-    await effacerStockage();
+    await Promise.all([effacerStockage(), compte.effacer().catch(() => undefined), viderCache()]);
   };
 
   /**
@@ -197,7 +218,11 @@ export function creerGestionnaireSession({
       } catch {
         // Serveur injoignable ou indisponible (5xx, 429) : jeton conservé, session à vérifier
         // plus tard. Une session ouverte entre-temps (connexion) n'est pas touchée.
-        if (etat === 'chargement' || etat === 'injoignable') definir('injoignable', null, null);
+        if (etat === 'chargement' || etat === 'injoignable') {
+          const connu = await lireCompte();
+          // Une session ouverte pendant la lecture n'est pas écrasée.
+          if (etat === 'chargement' || etat === 'injoignable') definir('injoignable', connu, null);
+        }
       }
       return etat;
     },
