@@ -6,7 +6,7 @@ import {
   type ReportDateClientDto,
 } from '@colis-follow/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,22 +55,40 @@ export default function ColisDetailEcran() {
   const router = useRouter();
   const { colors } = useKitTheme();
   const insets = useSafeAreaInsets();
-  const { etat: etatSession, utilisateur, requeteProtegee, restaurer } = useSession();
+  const {
+    etat: etatSession,
+    utilisateur,
+    requeteProtegee,
+    restaurer,
+    compteConnecte,
+  } = useSession();
   const idCompte = utilisateur?.id ?? null;
   const reseauCoupe = useReseauCoupe();
   const [etat, setEtat] = useState<Etat>({ type: 'chargement' });
   const [actualisation, setActualisation] = useState(false);
+  /** Incrémentée à chaque chargement : une réponse ou une lecture du cache dépassée est ignorée. */
+  const generation = useRef(0);
 
   /** Dernier cache de ce colis pour le compte ; sans cache, « indisponible hors connexion ». */
-  const afficherCache = useCallback(async () => {
-    const cache = idCompte && id ? await lireDetail(idCompte, id) : null;
-    if (cache) {
-      setEtat({ type: 'pret', donnees: cache.donnees, miseAJour: cache.enregistreLe, cache: true });
-    } else setEtat({ type: 'indisponible' });
-  }, [idCompte, id]);
+  const afficherCache = useCallback(
+    async (depart = ++generation.current) => {
+      const cache = idCompte && id ? await lireDetail(idCompte, id) : null;
+      if (depart !== generation.current) return;
+      if (cache) {
+        setEtat({
+          type: 'pret',
+          donnees: cache.donnees,
+          miseAJour: cache.enregistreLe,
+          cache: true,
+        });
+      } else setEtat({ type: 'indisponible' });
+    },
+    [idCompte, id],
+  );
 
   /** Charge le colis, son historique et ses reports ; l'affichage reste en place pendant l'appel. */
   const charger = useCallback(async () => {
+    const depart = ++generation.current;
     if (!id) {
       setEtat({ type: 'introuvable' });
       return;
@@ -81,24 +99,29 @@ export default function ColisDetailEcran() {
         lireHistorique(requeteProtegee, id),
         lireReports(requeteProtegee, id),
       ]);
+      if (depart !== generation.current) return;
       const donnees = { colis, historique, reports };
       setEtat({ type: 'pret', donnees, miseAJour: new Date().toISOString(), cache: false });
-      if (idCompte) void enregistrerDetail(idCompte, id, donnees);
+      // Seulement si la session du compte est encore ouverte (pas après une déconnexion).
+      if (idCompte && compteConnecte() === idCompte) void enregistrerDetail(idCompte, id, donnees);
     } catch (e) {
+      if (depart !== generation.current) return;
       if (e instanceof ErreurApi && e.statut === 404) setEtat({ type: 'introuvable' });
-      else if (e instanceof ErreurApi && e.estInjoignable) await afficherCache();
+      else if (e instanceof ErreurApi && e.estInjoignable) await afficherCache(depart);
       else
         setEtat({
           type: 'erreur',
           message: e instanceof ErreurApi ? e.message : MESSAGE_PAR_DEFAUT,
         });
     }
-  }, [requeteProtegee, id, idCompte, afficherCache]);
+  }, [requeteProtegee, id, idCompte, compteConnecte, afficherCache]);
 
   useEffect(() => {
     if (etatSession === 'connecte') void charger();
     // Ouverture sans réseau avec un compte connu : lecture seule du cache.
     else if (etatSession === 'injoignable') void afficherCache();
+    // Session fermée : une réponse ou une lecture du cache encore en cours est ignorée.
+    else generation.current += 1;
   }, [etatSession, charger, afficherCache]);
 
   const actualiser = async () => {

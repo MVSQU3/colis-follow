@@ -32,8 +32,18 @@ export default function AccueilEcran() {
   const insets = useSafeAreaInsets();
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
-  const { etat, utilisateur, deconnecter, requeteProtegee, restaurer } = useSession();
+  const { etat, utilisateur, deconnecter, requeteProtegee, restaurer, compteConnecte } =
+    useSession();
   const idCompte = utilisateur?.id ?? null;
+  /** N'écrit le cache que si la session du compte est encore ouverte à l'arrivée de la réponse. */
+  const memoriser = useCallback(
+    (elements: ColisClientDto[], nombreTotal: number) => {
+      if (idCompte && compteConnecte() === idCompte) {
+        void enregistrerListe(idCompte, { elements, total: nombreTotal });
+      }
+    },
+    [idCompte, compteConnecte],
+  );
   const reseauCoupe = useReseauCoupe();
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
   const [enAttente, setEnAttente] = useState<number | null>(null);
@@ -52,18 +62,25 @@ export default function AccueilEcran() {
 
   const horsLigne = reseauCoupe || echecReseau || etat === 'injoignable';
 
-  /** Affiche le dernier cache du compte ; sans cache, le message d'injoignabilité. */
-  const afficherCache = useCallback(async () => {
-    const cache = idCompte ? await lireListe(idCompte) : null;
-    if (!cache) {
-      setErreurListe(MESSAGE_INJOIGNABLE);
-      return;
-    }
-    setMesColis(cache.donnees.elements);
-    setTotal(cache.donnees.total);
-    setMiseAJour(cache.enregistreLe);
-    setErreurListe(null);
-  }, [idCompte]);
+  /**
+   * Affiche le dernier cache du compte ; sans cache, le message d'injoignabilité. Ignoré si un
+   * autre chargement a commencé pendant la lecture (il ne doit pas écraser une liste fraîche).
+   */
+  const afficherCache = useCallback(
+    async (depart = ++generation.current) => {
+      const cache = idCompte ? await lireListe(idCompte) : null;
+      if (depart !== generation.current) return;
+      if (!cache) {
+        setErreurListe(MESSAGE_INJOIGNABLE);
+        return;
+      }
+      setMesColis(cache.donnees.elements);
+      setTotal(cache.donnees.total);
+      setMiseAJour(cache.enregistreLe);
+      setErreurListe(null);
+    },
+    [idCompte],
+  );
 
   /** Recharge le nombre de colis en attente et la première page de la liste. */
   const charger = useCallback(async () => {
@@ -83,17 +100,19 @@ export default function AccueilEcran() {
       setPage(1);
       setMiseAJour(new Date().toISOString());
       setEchecReseau(false);
-      if (idCompte) void enregistrerListe(idCompte, { elements, total: nouveauTotal });
+      memoriser(elements, nouveauTotal);
     } else if (estInjoignable(premiere.reason)) {
       setEchecReseau(true);
-      await afficherCache();
+      await afficherCache(depart);
     } else setErreurListe(messageErreur(premiere.reason));
-  }, [requeteProtegee, idCompte, afficherCache]);
+  }, [requeteProtegee, memoriser, afficherCache]);
 
   useEffect(() => {
     if (etat === 'connecte') void charger();
     // Ouverture sans réseau avec un compte connu : lecture seule du cache.
     else if (etat === 'injoignable') void afficherCache();
+    // Session fermée : une réponse ou une lecture du cache encore en cours est ignorée.
+    else generation.current += 1;
   }, [etat, charger, afficherCache]);
 
   /** Retour du réseau après un échec : nouvel essai (session à vérifier si besoin). */
@@ -131,7 +150,7 @@ export default function AccueilEcran() {
       setTotal(suivante.total);
       setPage(page + 1);
       setMiseAJour(new Date().toISOString());
-      if (idCompte) void enregistrerListe(idCompte, { elements: cumul, total: suivante.total });
+      memoriser(cumul, suivante.total);
     } catch (e) {
       if (depart === generation.current) setErreurListe(messageErreur(e));
     } finally {

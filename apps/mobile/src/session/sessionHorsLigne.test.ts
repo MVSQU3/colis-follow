@@ -130,6 +130,16 @@ describe('critère 4 : le cache est vidé quand la session se ferme', () => {
     },
   );
 
+  it('sans jeton au démarrage : compte gardé et cache restés d’avant sont effacés', async () => {
+    await semerCaches();
+    await SecureStore.setItemAsync(CLE_UTILISATEUR, JSON.stringify(UTILISATEUR));
+    installerReseau({});
+    const g = creerGestionnaireSession();
+    await expect(g.restaurer()).resolves.toBe('deconnecte');
+    expect(await SecureStore.getItemAsync(CLE_UTILISATEUR)).toBeNull();
+    await verifierCachesVides();
+  });
+
   it('un compte non client refusé : aucun compte persisté et cache vidé', async () => {
     await semerCaches();
     installerReseau({

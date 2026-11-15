@@ -147,7 +147,9 @@ describe('critère 1 : sans réseau, la liste vient du cache avec l’heure de m
     installerReseau({ ...baseAccueil, 'GET /client/colis?page=1': 'reseau' });
     await rendreAccueil();
     await screen.findByText('AAAAAAAA22');
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, {
+      exact: false,
+    });
   });
 
   it('expo-network hors ligne avec un cache : colis du cache et bandeau', async () => {
@@ -156,7 +158,9 @@ describe('critère 1 : sans réseau, la liste vient du cache avec l’heure de m
     installerReseau({ ...baseAccueil, 'GET /client/colis?page=1': 'reseau' });
     await rendreAccueil();
     expect(await screen.findByText('AAAAAAAA22')).toBeTruthy();
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, {
+      exact: false,
+    });
   });
 
   it('hors ligne, « Voir plus » n’est pas proposé même si le total dépasse la liste en cache', async () => {
@@ -307,7 +311,9 @@ describe('critère 1 : sans réseau, le détail vient du cache avec l’heure de
     expect(screen.getByText('Fret Express')).toBeTruthy();
     expect(screen.getByText('01/10/2026 11:00')).toBeTruthy();
     expect(screen.getByText('Escale prolongée')).toBeTruthy();
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, {
+      exact: false,
+    });
     expect(bandeau()).toHaveTextContent('Données peut-être périmées', { exact: false });
     expect(screen.queryByText('Réessayer')).toBeNull();
   });
@@ -368,5 +374,33 @@ describe('critère 4 : un cache écrit n’est jamais mélangé entre comptes', 
     expect((await clesDuCache()).every((cle) => cle.startsWith('colis-follow.cache.u2.'))).toBe(
       true,
     );
+  });
+
+  it('une liste reçue après « Se déconnecter » n’est pas remise en cache', async () => {
+    let livrerListe: () => void = () => undefined;
+    const actualisation = { retenue: false };
+    installerReseau({
+      ...baseAccueil,
+      // Chargement initial immédiat ; l'actualisation ne répond qu'après la déconnexion.
+      'GET /client/colis?page=1': () => {
+        if (!actualisation.retenue) return page([colis('AAAAAAAA22')]);
+        return new Promise((ok) => {
+          livrerListe = () => ok(page([colis('AAAAAAAA22')]));
+        });
+      },
+      'POST /auth/deconnexion': { statut: 204 },
+    });
+    await rendreAccueil();
+    await screen.findByText('AAAAAAAA22');
+    await waitFor(async () => expect((await clesDuCache()).length).toBeGreaterThan(0));
+    actualisation.retenue = true;
+    const { onRefresh } = screen.getByTestId('accueil').props.refreshControl.props;
+    void onRefresh();
+    await fireEvent.press(screen.getByText('Se déconnecter'));
+    await waitFor(async () => expect(await clesDuCache()).toEqual([]));
+    livrerListe();
+    // Laisse passer une éventuelle écriture tardive avant de conclure.
+    await new Promise((fin) => setTimeout(fin, 50));
+    expect(await clesDuCache()).toEqual([]);
   });
 });

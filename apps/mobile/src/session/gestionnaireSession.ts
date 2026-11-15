@@ -167,7 +167,8 @@ export function creerGestionnaireSession({
   const tacheRenouvellement = async (): Promise<string | null> => {
     const stocke = await lireJetonRenouvellement();
     if (!stocke) {
-      definir('deconnecte', null, null);
+      // Sans jeton, aucune session : un compte gardé et un cache restés d'avant sont effacés.
+      await fermer();
       return null;
     }
     try {
