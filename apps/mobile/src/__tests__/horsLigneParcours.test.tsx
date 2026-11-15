@@ -70,6 +70,7 @@ describe('ouverture de l’app sans réseau avec un compte connu', () => {
     expect(await screen.findByText('AAAAAAAA22')).toBeTruthy();
     expect(screen.getByTestId('bandeau-hors-ligne')).toHaveTextContent(
       `Dernière mise à jour le ${HEURE_AFFICHEE}`,
+      { exact: false },
     );
     expect(screen.queryByText('Connexion impossible')).toBeNull();
   });

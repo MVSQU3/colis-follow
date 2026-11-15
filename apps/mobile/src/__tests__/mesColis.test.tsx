@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { LIBELLES_STATUT, type ColisClientDto } from '@colis-follow/shared';
 
@@ -40,6 +41,7 @@ const page = (elements: ColisClientDto[], total = elements.length, p = 1) => ({
 });
 
 beforeEach(async () => {
+  await AsyncStorage.clear();
   mockPush.mockClear();
   process.env.EXPO_PUBLIC_API_URL = 'http://api.test/';
   (SecureStore as unknown as { __vider: () => void }).__vider();

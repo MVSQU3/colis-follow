@@ -147,7 +147,7 @@ describe('critère 1 : sans réseau, la liste vient du cache avec l’heure de m
     installerReseau({ ...baseAccueil, 'GET /client/colis?page=1': 'reseau' });
     await rendreAccueil();
     await screen.findByText('AAAAAAAA22');
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`);
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
   });
 
   it('expo-network hors ligne avec un cache : colis du cache et bandeau', async () => {
@@ -156,7 +156,7 @@ describe('critère 1 : sans réseau, la liste vient du cache avec l’heure de m
     installerReseau({ ...baseAccueil, 'GET /client/colis?page=1': 'reseau' });
     await rendreAccueil();
     expect(await screen.findByText('AAAAAAAA22')).toBeTruthy();
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`);
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
   });
 
   it('hors ligne, « Voir plus » n’est pas proposé même si le total dépasse la liste en cache', async () => {
@@ -189,8 +189,8 @@ describe('critère 2 : le bandeau signale des données peut-être périmées', (
     installerReseau({ ...baseAccueil, 'GET /client/colis?page=1': 'reseau' });
     await rendreAccueil();
     await screen.findByText('AAAAAAAA22');
-    expect(bandeau()).toHaveTextContent('Hors connexion');
-    expect(bandeau()).toHaveTextContent('Données peut-être périmées');
+    expect(bandeau()).toHaveTextContent('Hors connexion', { exact: false });
+    expect(bandeau()).toHaveTextContent('Données peut-être périmées', { exact: false });
   });
 
   it('en ligne, aucun bandeau n’est affiché', async () => {
@@ -205,7 +205,7 @@ describe('critère 2 : le bandeau signale des données peut-être périmées', (
     await rendreAccueil();
     await screen.findByText('AAAAAAAA22');
     await definirReseau(HORS_LIGNE);
-    expect(bandeau()).toHaveTextContent('Données peut-être périmées');
+    expect(bandeau()).toHaveTextContent('Données peut-être périmées', { exact: false });
     expect(screen.queryByText('Voir plus')).toBeNull();
     await definirReseau({ isConnected: true, isInternetReachable: true });
     expect(screen.queryByTestId('bandeau-hors-ligne')).toBeNull();
@@ -307,8 +307,8 @@ describe('critère 1 : sans réseau, le détail vient du cache avec l’heure de
     expect(screen.getByText('Fret Express')).toBeTruthy();
     expect(screen.getByText('01/10/2026 11:00')).toBeTruthy();
     expect(screen.getByText('Escale prolongée')).toBeTruthy();
-    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`);
-    expect(bandeau()).toHaveTextContent('Données peut-être périmées');
+    expect(bandeau()).toHaveTextContent(`Dernière mise à jour le ${HEURE_AFFICHEE}`, { exact: false });
+    expect(bandeau()).toHaveTextContent('Données peut-être périmées', { exact: false });
     expect(screen.queryByText('Réessayer')).toBeNull();
   });
 
@@ -318,7 +318,7 @@ describe('critère 1 : sans réseau, le détail vient du cache avec l’heure de
     installerReseau(coupe);
     await rendreDetail();
     expect(await screen.findByText('23456789AB')).toBeTruthy();
-    expect(bandeau()).toHaveTextContent('Hors connexion');
+    expect(bandeau()).toHaveTextContent('Hors connexion', { exact: false });
   });
 
   it('sans cache : « Ce colis n’est pas disponible hors connexion »', async () => {

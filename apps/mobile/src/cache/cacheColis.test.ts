@@ -14,7 +14,7 @@ const colis = (codeSuivi: string): ColisClientDto =>
 const liste = (...codes: string[]) => ({ elements: codes.map(colis), total: codes.length });
 const detail = (code: string) => ({
   colis: colis(code),
-  historique: [{ statut: 'EXPEDIE', date: '2026-11-05T23:30:00.000Z' }],
+  historique: [{ statut: 'EXPEDIE' as const, date: '2026-11-05T23:30:00.000Z' }],
   reports: [],
 });
 
