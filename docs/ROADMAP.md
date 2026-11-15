@@ -260,12 +260,12 @@ Démonstrable : sur un téléphone (Expo Go), un client s'inscrit, voit qu'un co
 - **Notes techniques** : AsyncStorage (déjà utilisé par le kit) ; état du réseau via `expo-network`.
 - **Dépend de** : #35
 
-### #37 — Parcours client de bout en bout · [tech] · statut : à faire
+### #37 — Parcours client de bout en bout · [tech] · statut : en cours (démo sur appareil à faire)
 
 - **US liée** : US-01, US-05, US-06, US-10
 - **Contexte** : prouver le démonstrable de M2.
 - **Critères d'acceptation** :
-  - [ ] Test d'intégration API du parcours : un transitaire crée un colis → un client s'inscrit avec le même numéro → voit « 1 colis en attente » → le rattache → le voit avec son retard ; un second client ne le voit pas et ne peut pas le rattacher.
+  - [x] Test d'intégration API du parcours : un transitaire crée un colis → un client s'inscrit avec le même numéro → voit « 1 colis en attente » → le rattache → le voit avec son retard ; un second client ne le voit pas et ne peut pas le rattacher.
   - [ ] Démonstration sur appareil (Expo Go), mode avion compris, avec une liste de vérification et des captures d'écran dans `docs/demo/M2.md`.
 - **Notes techniques** : pas d'e2e mobile automatisé en v1 (Maestro ou Detox plus tard) ; le test d'intégration tourne en CI.
 - **Dépend de** : #29 à #36
